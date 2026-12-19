@@ -11,7 +11,7 @@ import { useRoute, useRouter } from 'vue-router'
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
 import { useInit } from '@/core/composables/useInit.ts'
 import { useI18n } from 'vue-i18n'
-import { Supabase } from '@/core/utils/supabase.ts'
+import { Cloud, cloudState, hydrateCloudState } from '@/core/utils/cloud'
 import MiniProgram from '@/components/MiniProgram.vue'
 import WordCollectPopover from '@/components/word/WordCollectPopover.vue'
 
@@ -47,12 +47,13 @@ const { locales, setLocale } = useI18n()
 const route = useRoute()
 
 const showIcon = $computed(() => {
-  return ['/words', '/articles', '/setting', '/help', '/doc', '/feedback'].includes(route.path)
+  return ['/words', '/articles', '/setting', '/help', '/doc', '/feedback', '/login'].includes(route.path)
 })
 
 onMounted(() => {
+  hydrateCloudState()
   init()
-  window.umami?.track('sync', { check: Supabase.check() })
+  window.umami?.track('sync', { check: Cloud.check() })
 })
 
 function onMouseEnter() {
@@ -109,6 +110,10 @@ function onMouseLeave() {
         <!--        </div>-->
       </div>
       <div class="px-4 pb-2 border-0 border-t-1 border-solid border-[var(--color-line)]">
+        <NuxtLink :to="cloudState.user ? '/setting?index=6' : '/login'" class="row">
+          <IconFluentPerson20Regular />
+          <span class="truncate">{{ cloudState.user ? cloudState.user.username : $t('login_register') }}</span>
+        </NuxtLink>
         <NuxtLink to="/setting" class="row">
           <IconFluentSettings20Regular />
           <span>{{ $t('setting') }}</span>

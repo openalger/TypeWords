@@ -2,9 +2,9 @@ import { APP_VERSION } from '../config/env'
 import { debounce } from '../utils'
 import type { BaseState, SettingState } from '../stores'
 import { useBaseStore, useRuntimeStore, useSettingStore } from '../stores'
-import { Supabase } from '../utils/supabase'
-import { ensureHashGuardBeforeInit, useDataSyncPersistence } from './useDataSyncPersistence'
+import { Cloud } from '../utils/cloud'
 import { SyncDataType } from '../types'
+import { ensureHashGuardBeforeInit, useDataSyncPersistence } from './useDataSyncPersistence'
 import type { SubscriptionCallbackMutation } from 'pinia'
 import { onUnmounted } from 'vue'
 
@@ -56,14 +56,10 @@ export function useInit() {
     document.removeEventListener('visibilitychange', onvisibilitychange)
 
     await ensureHashGuardBeforeInit()
-    // await userStore.init()
-    let dictData = await store.init()
-    let settingData = await settingStore.init()
-    if (dictData && settingData) {
-      await dataSync.syncData({
-        [SyncDataType.dict]: dictData,
-        [SyncDataType.setting]: settingData,
-      })
+    await store.init()
+    await settingStore.init()
+    if (Cloud.check()) {
+      await dataSync.syncAllAfterLogin()
     }
     settingStore.load = true
     store.load = true
@@ -78,7 +74,7 @@ export function useInit() {
         if (fetching || !focus || runtimeStore.globalLoading || restoreFetching) return
         if (data._ignoreWatch) {
           data._ignoreWatch = false
-          return
+          if (mutation.type !== 'direct') return
         }
         if (mutation.type === 'direct' && mutation.events?.key === '_ignoreWatch') {
           return
@@ -99,7 +95,7 @@ export function useInit() {
         console.log('settingStore.$subscribe', mutation, data, data._ignoreWatch)
         if (data._ignoreWatch) {
           data._ignoreWatch = false
-          return
+          if (mutation.type !== 'direct') return
         }
         if (mutation.type === 'direct' && mutation.events?.key === '_ignoreWatch') {
           return
@@ -115,7 +111,7 @@ export function useInit() {
 
     runtimeStore.isNew = APP_VERSION.version > Number(settingStore.webAppVersion)
     // runtimeStore.isNew = true
-    runtimeStore.isError = Supabase.getStatus().status === 'error'
+    runtimeStore.isError = Cloud.getStatus().status === 'error'
     window.umami?.track('host', { host: window.location.host })
   }
 

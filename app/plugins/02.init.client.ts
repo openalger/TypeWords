@@ -2,8 +2,10 @@
 import VueVirtualScroller from 'vue-virtual-scroller'
 import { ENV } from '@/core/config/env.ts'
 import { withAppBaseURL } from '@/core/utils/base-url'
+import { hydrateCloudState } from '@/core/utils/cloud'
 
 export default defineNuxtPlugin(async nuxtApp => {
+  hydrateCloudState()
   if (
     !location.href.includes('localhost') &&
     !location.href.includes('192.168') &&

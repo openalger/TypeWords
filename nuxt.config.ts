@@ -169,6 +169,10 @@ export default defineNuxtConfig({
         target: 'https://api.fanyi.baidu.com/api/trans/vip/translate',
         changeOrigin: true,
       },
+      '/api': {
+        target: process.env.TW_API_DEV_TARGET || 'http://127.0.0.1:8795',
+        changeOrigin: true,
+      },
     },
   },
 })

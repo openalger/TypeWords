@@ -185,6 +185,7 @@ export const useSettingStore = defineStore('setting', {
             if (shouldRefreshUpdatedAt) {
               await set(SAVE_SETTING_KEY.key, JSON.stringify(result))
             }
+            result.val._ignoreWatch = false
             this.setState(result.val)
             resolve(result)
           }

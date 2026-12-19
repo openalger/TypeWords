@@ -192,6 +192,7 @@ export const useBaseStore = defineStore('base', {
           if (jsonStr) {
             let result = await parseJsonStr(jsonStr, checkAndUpgradeSaveDict)
             // console.log('data', data)
+            result.val._ignoreWatch = false
             this.setState(result.val)
             resolve(result)
           }
