@@ -53,7 +53,15 @@ function handleClick(e: MouseEvent) {
       class="book overflow-hidden relative"
       :class="[showCheckbox && 'book-selectable', (selected || checked) && 'book-selected']"
     >
-      <img class="absolute top-0 left-0 w-full object-cover" v-if="item?.cover" :src="coverSrc" alt="" />
+      <img
+        class="absolute top-0 left-0 w-full object-cover"
+        v-if="item?.cover"
+        :src="coverSrc"
+        :alt="item?.name || ''"
+        loading="lazy"
+        decoding="async"
+        draggable="false"
+      />
       <div class="text-base mt-1" v-else>{{ item?.name }}</div>
       <div class="absolute bottom-4 right-3 z-1" v-if="!item?.cover">
         <div>{{ studyProgress }}{{ item?.length }}{{ quantifier }}</div>

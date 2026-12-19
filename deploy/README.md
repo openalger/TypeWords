@@ -10,9 +10,14 @@ The full dictionary payload (~418 MB) and article audio (~614 MB) are too large 
 sudo mkdir -p /var/www/typewords-static
 sudo chown ubuntu:www-data /var/www/typewords-static
 python3 scripts/sync-official-assets.py --dest /var/www/typewords-static --workers 12
+python3 scripts/generate-dict-covers.py \
+  --list /var/www/typewords-static/list/word.json \
+  --out /var/www/typewords-static/imgs/covers/dicts
 sudo chown -R ubuntu:www-data /var/www/typewords-static
 sudo chmod -R u+rwX,g+rX,o-rwx /var/www/typewords-static
 ```
+
+Generated dictionary covers are also committed under `public/imgs/covers/dicts/` (~776 KB) so local development shows them without running the sync.
 
 The script downloads from the official sources:
 
