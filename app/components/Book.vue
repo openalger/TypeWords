@@ -33,8 +33,21 @@ const studyProgress = $computed(() => {
   return props.item?.lastLearnIndex ? props.item?.lastLearnIndex + '/' : ''
 })
 
+const SYSTEM_COVER_MAP: Record<string, string> = {
+  wordCollect: '/imgs/covers/dicts/system-collect.svg',
+  wordWrong: '/imgs/covers/dicts/system-wrong.svg',
+  wordKnown: '/imgs/covers/dicts/system-known.svg',
+  articleCollect: '/imgs/covers/dicts/system-article-collect.svg',
+}
+
 const coverSrc = $computed(() => {
-  return props.item?.cover ? withAppBaseURL(props.item.cover) : ''
+  const item = props.item
+  const cover =
+    item?.cover ||
+    (item?.id ? SYSTEM_COVER_MAP[String(item.id)] : '') ||
+    (item?.custom ? '/imgs/covers/dicts/custom.svg' : '') ||
+    '/imgs/covers/dicts/default.svg'
+  return withAppBaseURL(cover)
 })
 
 function handleClick(e: MouseEvent) {
@@ -55,17 +68,12 @@ function handleClick(e: MouseEvent) {
     >
       <img
         class="absolute top-0 left-0 w-full object-cover"
-        v-if="item?.cover"
         :src="coverSrc"
         :alt="item?.name || ''"
         loading="lazy"
         decoding="async"
         draggable="false"
       />
-      <div class="text-base mt-1" v-else>{{ item?.name }}</div>
-      <div class="absolute bottom-4 right-3 z-1" v-if="!item?.cover">
-        <div>{{ studyProgress }}{{ item?.length }}{{ quantifier }}</div>
-      </div>
       <div class="absolute bottom-2 left-3 right-3">
         <Progress
           v-if="item?.lastLearnIndex && showProgress"
@@ -80,14 +88,10 @@ function handleClick(e: MouseEvent) {
         @change="$emit('check')"
         class="absolute left-2 bottom-3 z-3"
       />
-      <div class="custom z-1" v-if="item.custom">{{ $t('custom') }}</div>
-      <div class="system z-1" v-else-if="item.system">内置</div>
-      <!--      <div class="custom bg-red! color-white z-1" v-else-if="item.update">更新中</div>-->
-      <!--      <div class="sync bg-red! color-white z-1" v-if="!item.sync && isUser && !showCheckbox">未同步</div>-->
     </div>
-    <div class="flex justify-between text-base mt-1" v-if="item?.cover">
-      <div class="w-6/10 truncate">{{ item?.name }}</div>
-      <div>{{ studyProgress }}{{ item?.length }}{{ quantifier }}</div>
+    <div class="flex justify-between items-center text-base mt-1">
+      <div class="flex-1 min-w-0 truncate">{{ item?.name }}</div>
+      <div class="shrink-0 ml-1 whitespace-nowrap text-sm">{{ studyProgress }}{{ item?.length }}{{ quantifier }}</div>
     </div>
   </div>
   <div v-else class="book" id="no-book" @click="handleClick">
@@ -109,34 +113,4 @@ function handleClick(e: MouseEvent) {
   border-color: var(--color-select-bg) !important;
 }
 
-.custom {
-  position: absolute;
-  top: 4px;
-  right: -22px;
-  padding: 1px 20px;
-  background: #409eff;
-  color: white;
-  font-size: 11px;
-  transform: rotate(45deg);
-}
-
-.system {
-  position: absolute;
-  left: 10px;
-  bottom: 18px;
-  border-radius: 8px;
-  padding: 2px 8px;
-  // background: var(--color-link);
-  background: #409eff;
-  color: white;
-  font-size: 11px;
-}
-
-.sync {
-  @extend .custom;
-  bottom: 4px;
-  left: -22px;
-  top: unset;
-  right: unset;
-}
 </style>

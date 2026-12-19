@@ -81,6 +81,65 @@ CATEGORY_ICONS = {
     "代码练习": '<path d="m8.2 7.2-4.4 4.8 4.4 4.8M15.8 7.2l4.4 4.8-4.4 4.8M13.4 5.5l-2.8 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
 }
 
+SPECIAL_ICONS = {
+    "bookmark": '<path d="M7 4.5h10a1 1 0 0 1 1 1v14.2l-6-3.6-6 3.6V5.5a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+    "review": '<path d="M19 12a7 7 0 1 1-2.05-4.95M19 4.8v4.2h-4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8.2v4.4M12 15.6h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    "check": '<circle cx="12" cy="12" r="8.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m8.2 12.2 2.6 2.6 5-5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    "custom": '<path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H19v14.5H6.5A1.5 1.5 0 0 0 5 20V5.5Zm0 12A1.5 1.5 0 0 1 6.5 16H19M12 8v4.5M9.8 10.2h4.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+}
+
+# Covers for built-in virtual dictionaries and user-created dictionaries.
+SPECIAL_COVERS = [
+    {
+        "file": "system-collect.svg",
+        "name": "收藏",
+        "tag": "内置",
+        "count": "COLLECT",
+        "icon": "bookmark",
+        "palette": ("#172554", "#3730A3", "#6366F1", "#DBEAFE"),
+    },
+    {
+        "file": "system-wrong.svg",
+        "name": "错词",
+        "tag": "内置",
+        "count": "REVIEW",
+        "icon": "review",
+        "palette": ("#4C0519", "#9F1239", "#F43F5E", "#FFE4E6"),
+    },
+    {
+        "file": "system-known.svg",
+        "name": "已掌握",
+        "tag": "内置",
+        "count": "MASTERED",
+        "icon": "check",
+        "palette": ("#022C22", "#047857", "#10B981", "#D1FAE5"),
+    },
+    {
+        "file": "system-article-collect.svg",
+        "name": "收藏",
+        "tag": "内置",
+        "count": "ARTICLES",
+        "icon": "bookmark",
+        "palette": ("#431407", "#9A3412", "#F59E0B", "#FFEDD5"),
+    },
+    {
+        "file": "custom.svg",
+        "name": "个人词典",
+        "tag": "个人",
+        "count": "CUSTOM",
+        "icon": "custom",
+        "palette": ("#1E1B4B", "#5B21B6", "#8B5CF6", "#EDE9FE"),
+    },
+    {
+        "file": "default.svg",
+        "name": "词典",
+        "tag": "词库",
+        "count": "WORD LIST",
+        "icon": "bookmark",
+        "palette": ("#0B1120", "#1E293B", "#0E7490", "#22D3EE"),
+    },
+]
+
 
 def text_width(text: str, size: float) -> float:
     total = 0.0
@@ -220,6 +279,13 @@ def background_motif(category: str, accent: str, seed: int) -> str:
     <path d="M60 -20v460M140 -20v460M220 -20v460"/>
   </g>
   <text x="282" y="392" text-anchor="end" font-family="{FONT}" font-size="132" font-weight="800" fill="{a}" opacity="0.10">&lt;/&gt;</text>"""
+    if category == "个人":
+        return f"""
+  <g opacity="0.13" fill="none" stroke="{a}">
+    <circle cx="236" cy="292" r="102" stroke-width="2"/>
+    <circle cx="236" cy="292" r="72" stroke-width="1.5" stroke-dasharray="5 9"/>
+    <path d="M20 350 140 200l140 150" stroke-width="2" stroke-linecap="round"/>
+  </g>"""
     # 中国考试: certificate / seal rings
     return f"""
   <g opacity="0.14" fill="none" stroke="{a}">
@@ -229,13 +295,20 @@ def background_motif(category: str, accent: str, seed: int) -> str:
   </g>"""
 
 
-def build_svg(item: dict) -> str:
+def build_svg(
+    item: dict,
+    *,
+    icon_override: str | None = None,
+    palette_override: tuple[str, str, str, str] | None = None,
+    tag_override: str | None = None,
+    count_override: str | None = None,
+) -> str:
     name = str(item.get("name") or item.get("enName") or "Dictionary").strip()
     category = str(item.get("category") or "中国考试")
     tags = item.get("tags") or []
-    tag = str(tags[0] if tags else category)
+    tag = str(tag_override if tag_override is not None else (tags[0] if tags else category))
     length = item.get("length") or 0
-    start, middle, end, accent = pick_palette(item)
+    start, middle, end, accent = palette_override or pick_palette(item)
     digest = hashlib.md5(f"{item.get('id')}:{item.get('enName')}".encode()).hexdigest()
     seed = int(digest[:4], 16)
 
@@ -256,10 +329,10 @@ def build_svg(item: dict) -> str:
     cx = 220 + (seed % 50)
     cy = 60 + ((seed >> 4) % 40)
     radius = 96 + ((seed >> 8) % 34)
-    icon = CATEGORY_ICONS.get(category, CATEGORY_ICONS["中国考试"])
+    icon = icon_override or CATEGORY_ICONS.get(category, CATEGORY_ICONS["中国考试"])
     tag_text = escape(tag[:10])
     pill_width = min(150, 34 + text_width(tag, 17))
-    count_text = f"{length:,} WORDS" if isinstance(length, int) and length else "WORD LIST"
+    count_text = count_override or (f"{length:,} WORDS" if isinstance(length, int) and length else "WORD LIST")
 
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {VIEW_W} {VIEW_H}" role="img" aria-label="{escape(name)} dictionary cover">
   <defs>
@@ -323,9 +396,25 @@ def main() -> int:
         svg = build_svg(item)
         (out_dir / f"{item['id']}.svg").write_text(svg, encoding="utf-8")
 
+    for spec in SPECIAL_COVERS:
+        special_item = {
+            "id": spec["file"].removesuffix(".svg"),
+            "name": spec["name"],
+            "enName": spec["file"],
+            "category": "个人",
+        }
+        svg = build_svg(
+            special_item,
+            icon_override=SPECIAL_ICONS[spec["icon"]],
+            palette_override=spec["palette"],
+            tag_override=spec["tag"],
+            count_override=spec["count"],
+        )
+        (out_dir / spec["file"]).write_text(svg, encoding="utf-8")
+
     if not args.no_update_list:
         list_path.write_text(json.dumps(items, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"generated {len(items)} covers -> {out_dir}")
+    print(f"generated {len(items)} dictionary covers + {len(SPECIAL_COVERS)} system covers -> {out_dir}")
     return 0
 
 
