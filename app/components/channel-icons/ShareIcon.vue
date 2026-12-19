@@ -229,7 +229,7 @@ const sentence = $computed(() => {
 
           <div
             @click="downloadImage"
-            class="flex items-center justify-start gap-space px-6 py-3 bg-gradient-to-r from-purple-500 to-purple-600 text-white cp rounded-lg hover:from-purple-600 hover:to-purple-700 transition-all duration-200"
+            class="flex items-center justify-start gap-space px-6 py-3 bg-[var(--color-accent)] color-[#163500] cp rounded-xl border-2 border-b-4 border-[var(--color-accent-2)] hover:bg-[var(--btn-primary-hover)] transition-all duration-150 font-bold"
           >
             <IconEosIconsLoading class="text-xl" v-if="loading2" />
             <IconFluentArrowDownload20Regular class="w-5 h-5" v-else />

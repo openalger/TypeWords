@@ -1,10 +1,26 @@
 <script setup lang="ts">
+import { watch } from 'vue'
 import { useSettingStore } from '@/core/stores/setting'
 
 const settingStore = useSettingStore()
 defineProps<{
   panelLeft: string
 }>()
+
+function collapseForMobile() {
+  if (typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches) {
+    settingStore.showPanel = false
+  }
+}
+
+collapseForMobile()
+watch(
+  () => settingStore.load,
+  loaded => {
+    if (loaded) collapseForMobile()
+  },
+  { immediate: true }
+)
 </script>
 
 <template>
@@ -80,15 +96,15 @@ defineProps<{
 
 @media (max-width: 768px) {
   .wrap {
-    height: calc(100vh - 6rem);
+    height: calc(100dvh - 5.75rem - env(safe-area-inset-top, 0px));
     width: 100vw;
-    padding: 0 1rem;
+    padding: env(safe-area-inset-top, 0px) 0.9rem 0;
     box-sizing: border-box;
   }
 
   .footer-hide {
     .wrap {
-      height: calc(100vh - 2rem) !important;
+      height: calc(100dvh - 1.5rem - env(safe-area-inset-top, 0px)) !important;
     }
 
     .footer-wrap {
@@ -107,13 +123,13 @@ defineProps<{
 // 超小屏幕适配
 @media (max-width: 480px) {
   .wrap {
-    height: calc(100vh - 5rem);
-    padding: 0 0.5rem;
+    height: calc(100dvh - 5.25rem - env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) 0.5rem 0;
   }
 
   .footer-hide {
     .wrap {
-      height: calc(100vh - 1.5rem) !important;
+      height: calc(100dvh - 1.25rem - env(safe-area-inset-top, 0px)) !important;
     }
 
     .footer-wrap {

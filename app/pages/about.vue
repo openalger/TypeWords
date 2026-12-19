@@ -21,7 +21,7 @@ useSeoMeta({
 <template>
   <BasePage>
     <div class="center">
-      <div class="card-white w-2/3 center-col pb-20">
+      <div class="card-white content-card center-col pb-20">
         <About />
       </div>
     </div>

@@ -24,7 +24,7 @@ export default defineConfig({
     'py-space': 'py-[var(--space)]',
     'border-item': 'border-[var(--color-item-border)]',
     'border-item-solid': 'border-1 border-solid border-[var(--color-item-border)]',
-    card: 'rounded-xl p-4 mb-8 shadow-lg box-border relative bg-second',
+    card: 'rounded-2xl p-4 md:p-5 mb-4 md:mb-6 box-border relative bg-[var(--color-card-bg)] border-2 border-solid border-b-4 border-[var(--color-line)]',
     'color-translate-main': 'color-[var(--color-translate-main)]',
     'color-translate-second': 'color-[var(--color-translate-second)]',
     'en-article-family': 'font-[var(--en-article-family)]',

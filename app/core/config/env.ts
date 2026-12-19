@@ -34,8 +34,8 @@ export const RESOURCE_PATH = ENV.API + 'static'
 
 export const DICT_LIST = {
   WORD: {
-    ALL: ENV.RESOURCE_URL + `/list/word.json`,
-    RECOMMENDED: ENV.RESOURCE_URL + `/list/recommend_word.json`,
+    ALL: ENV.RESOURCE_URL + `/list/word.json?v=2`,
+    RECOMMENDED: ENV.RESOURCE_URL + `/list/recommend_word.json?v=2`,
   },
   ARTICLE: {
     ALL: ENV.RESOURCE_URL + `/list/article.json`,

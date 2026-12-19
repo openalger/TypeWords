@@ -41,7 +41,7 @@ const onKeydown = (e: KeyboardEvent) => {
   }
 }
 
-const switchWidth = computed(() => props.width ?? 40)
+const switchWidth = computed(() => props.width ?? 44)
 const switchHeight = computed(() => (switchWidth.value / 2) | 0)
 const ballSize = computed(() => switchHeight.value - 4)
 </script>
@@ -94,35 +94,36 @@ const ballSize = computed(() => switchHeight.value - 4)
   }
 
   &.primary {
-    @apply bg-gray-200;
+    background: var(--color-fourth);
 
     .ball {
-      @apply bg-white;
+      background: #fff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.2);
     }
     .text {
-      @apply text-black-500;
+      color: var(--color-main-text);
     }
     &.checked {
-      @apply bg-blue-500;
+      background: var(--color-accent);
       .text {
-        @apply text-white;
+        color: #163500;
       }
     }
   }
 
   &.info {
-    @apply bg-white;
+    background: var(--color-third);
 
     .ball {
-      @apply bg-gray-200;
+      background: #fff;
     }
     .text {
-      @apply text-gray-500;
+      color: var(--color-sub-text);
     }
     &.checked {
-      @apply bg-blue-500;
+      background: var(--color-accent);
       .text {
-        @apply text-gray-200;
+        color: #fff;
       }
     }
   }

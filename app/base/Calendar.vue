@@ -201,7 +201,8 @@ function onSelectCell(cell: Cell) {
 
 <style scoped lang="scss">
 .study-calendar {
-  min-width: 280px;
+  width: 100%;
+  min-width: 0;
   max-width: 360px;
 }
 
@@ -248,7 +249,8 @@ function onSelectCell(cell: Cell) {
 .cal-weekday {
   text-align: center;
   font-size: 12px;
-  color: #888;
+  color: var(--color-font-3);
+  font-weight: 500;
 }
 
 .cal-grid {
@@ -264,35 +266,59 @@ function onSelectCell(cell: Cell) {
 .cal-cell {
   aspect-ratio: 1;
   min-height: 36px;
-  border: none;
-  border-radius: 8px;
-  background: var(--color-second, #f3f4f6);
-  color: inherit;
-  font-size: 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--bg-card-secend);
+  color: var(--color-main-text);
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
   padding: 0;
-  transition: background 0.15s;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.15s ease;
 
   &:hover {
-    filter: brightness(0.97);
+    border-color: var(--color-accent);
+    background: var(--color-accent-soft);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--color-accent-ring);
   }
 
   &--muted {
-    opacity: 0.45;
+    opacity: 0.4;
   }
 
   &--marked {
-    background: #409eff;
-    color: #fff;
-    font-weight: 600;
+    background: var(--color-accent);
+    color: #163500;
+    font-weight: 800;
   }
 
   &--today {
-    box-shadow: 0 0 0 2px #409eff inset;
+    box-shadow: 0 0 0 2px var(--color-accent) inset;
+    color: var(--color-accent-strong);
+    font-weight: 800;
   }
 
   &--marked.cal-cell--today {
-    box-shadow: 0 0 0 2px #fff inset;
+    box-shadow: 0 0 0 2px var(--color-card-bg) inset;
+    color: #163500;
+  }
+}
+
+@media (max-width: 768px) {
+  .study-calendar {
+    max-width: 100%;
+  }
+
+  .cal-cell {
+    min-height: 38px;
+    font-size: 14px;
   }
 }
 </style>

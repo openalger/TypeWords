@@ -102,9 +102,7 @@ const encouragementText = $computed(() => {
     <div class="p-8 pr-3 bg-[var(--bg-card-primary)] min-w-130 rounded-2xl">
       <!-- Header Section -->
       <div class="text-center relative">
-        <div
-          class="text-3xl font-bold mb-2 bg-gradient-to-r from-purple-500 to-purple-700 bg-clip-text text-transparent"
-        >
+        <div class="text-3xl font-bold mb-2 color-[var(--color-accent-strong)]">
           <div>🎉 {{ $t('daily_task_complete') }}</div>
         </div>
         <p class="font-medium text-lg">{{ encouragementText }}</p>
@@ -114,25 +112,25 @@ const encouragementText = $computed(() => {
         <div class="space-y-4" v-opacity="!loading">
           <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div class="item">
-              <IconFluentClock20Regular class="text-purple-500" />
+              <IconFluentClock20Regular class="color-[var(--color-accent-strong)]" />
               <div class="text-sm mb-1 font-medium">{{ $t('study_duration') }}</div>
               <div class="text-xl font-bold">{{ msToHourMinute(statStore.spend, true) }}</div>
             </div>
 
             <div class="item">
-              <IconFluentTarget20Regular class="text-purple-500" />
+              <IconFluentTarget20Regular class="color-[var(--color-accent-strong)]" />
               <div class="text-sm mb-1 font-medium">{{ $t('accuracy_rate') }}</div>
               <div class="text-xl font-bold">{{ accuracyRate }}%</div>
             </div>
 
             <div class="item">
-              <IconFluentSparkle20Regular class="text-purple-500" />
+              <IconFluentSparkle20Regular class="color-[var(--color-accent-strong)]" />
               <div class="text-sm mb-1 font-medium">{{ $t('new_words') }}</div>
               <div class="text-xl font-bold">{{ statStore.newWordNumber }}</div>
             </div>
 
             <div class="item">
-              <IconFluentBook20Regular class="text-purple-500" />
+              <IconFluentBook20Regular class="color-[var(--color-accent-strong)]" />
               <div class="text-sm mb-1 font-medium">{{ $t('review') }}</div>
               <div class="text-xl font-bold">
                 {{ statStore.reviewWordNumber }}
@@ -182,7 +180,7 @@ const encouragementText = $computed(() => {
               <div class="bg-[var(--bg-card-secend)] rounded-xl py-2 px-6">
                 <div class="flex justify-between items-center mb-3">
                   <div class="text-xl font-semibold">{{ $t('study_progress') }}</div>
-                  <div class="text-2xl font-bold text-purple-600">{{ studyProgress }}%</div>
+                  <div class="text-2xl font-bold color-[var(--color-accent-strong)]">{{ studyProgress }}%</div>
                 </div>
                 <Progress :percentage="studyProgress" size="large" :show-text="false" />
                 <div class="flex justify-between text-sm font-medium mt-4">

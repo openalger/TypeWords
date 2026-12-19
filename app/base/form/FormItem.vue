@@ -127,4 +127,19 @@ defineRender(() => {
   color: #f56c6c;
   font-size: 0.8rem;
 }
+
+@media (max-width: 640px) {
+  .form-item {
+    flex-direction: column;
+    gap: 0.35rem;
+
+    label {
+      width: 100% !important;
+      justify-content: flex-start;
+      margin-top: 0;
+      font-size: 0.85rem;
+      color: var(--color-sub-text);
+    }
+  }
+}
 </style>

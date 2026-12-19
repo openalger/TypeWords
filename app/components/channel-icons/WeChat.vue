@@ -10,7 +10,7 @@ const Dialog = defineAsyncComponent(() => import('@/base/dialog/Dialog.vue'))
     <IconSimpleIconsWechat class="color-green-500" />
   </BaseIcon>
   <Dialog v-model="showWechatDialog" :title="$t('wechat_group')">
-    <div class="w-120 p-6 pt-0">
+    <div class="w-full max-w-120 p-6 pt-0">
       <div class="mb-4">
         {{ $t('community_desc') }}
       </div>

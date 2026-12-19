@@ -170,37 +170,37 @@ const vFocus = {
   display: inline-flex;
   box-sizing: border-box;
   width: 100%;
-  border: 1px solid var(--color-input-border);
-  border-radius: 6px;
-  overflow: hidden;
-  padding: 0.2rem 0.3rem;
-  transition: all 0.3s;
+  border: 2px solid var(--color-input-border);
+  border-radius: 0.85rem;
+  padding: 0.25rem 0.65rem;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease;
   align-items: center;
   background: var(--color-input-bg);
 
   ::placeholder {
     font-size: 0.9rem;
-    color: darkgray;
+    color: var(--color-font-3);
   }
 
-  // normal size (default)
   &--normal {
-    padding: 0.2rem 0.3rem;
+    padding: 0.25rem 0.65rem;
 
     .inner {
-      height: 1.5rem;
-      font-size: 1rem;
+      height: 1.65rem;
+      font-size: 0.95rem;
     }
   }
 
-  // large size
   &--large {
-    padding: 0.4rem 0.6rem;
-    border-radius: 0.5rem;
+    padding: 0.5rem 0.85rem;
+    border-radius: 0.95rem;
 
     .inner {
       height: 2rem;
-      font-size: 1.125rem;
+      font-size: 1rem;
     }
   }
 
@@ -209,20 +209,20 @@ const vFocus = {
   }
 
   &.error {
-    border-color: #f56c6c;
-    background: rgba(245, 108, 108, 0.07);
+    border-color: #f43f5e;
+    background: rgba(244, 63, 94, 0.06);
   }
 
   &.focus {
-    border: 1px solid var(--color-select-bg);
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-accent-ring);
   }
 
   &:disabled {
-    background-color: #f5f5f5;
+    background-color: var(--color-third);
     cursor: not-allowed;
   }
 
-  // PreIcon styling
   &.has-preicon {
     .inner {
       padding-left: 2rem;
@@ -234,10 +234,15 @@ const vFocus = {
     align-items: center;
     justify-content: center;
     color: var(--color-input-color);
-    opacity: 0.6;
+    opacity: 0.55;
     z-index: 1;
     pointer-events: none;
-    margin-right: 0.2rem;
+    margin-right: 0.35rem;
+
+    :deep(svg) {
+      width: 1.1rem;
+      height: 1.1rem;
+    }
   }
 
   .inner {
@@ -246,11 +251,12 @@ const vFocus = {
     outline: none;
     border: none;
     box-sizing: border-box;
-    transition: all 0.3s;
+    transition: all 0.15s ease;
     height: 1.5rem;
     color: var(--color-input-color);
     background: transparent;
     width: 100%;
+    min-width: 0;
   }
 
   .password-toggle,
@@ -258,16 +264,20 @@ const vFocus = {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 20px;
-    height: 20px;
-    margin-left: 4px;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-left: 0.25rem;
+    border-radius: 0.4rem;
     cursor: pointer;
     color: var(--color-input-color);
-    opacity: 0.6;
-    transition: opacity 0.2s;
+    opacity: 0.55;
+    transition:
+      opacity 0.15s ease,
+      background 0.15s ease;
 
     &:hover {
       opacity: 1;
+      background: var(--color-third);
     }
 
     &.is-loading {

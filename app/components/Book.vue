@@ -34,10 +34,10 @@ const studyProgress = $computed(() => {
 })
 
 const SYSTEM_COVER_MAP: Record<string, string> = {
-  wordCollect: '/imgs/covers/dicts/system-collect.svg',
-  wordWrong: '/imgs/covers/dicts/system-wrong.svg',
-  wordKnown: '/imgs/covers/dicts/system-known.svg',
-  articleCollect: '/imgs/covers/dicts/system-article-collect.svg',
+  wordCollect: '/imgs/covers/dicts/system-collect.svg?v=2',
+  wordWrong: '/imgs/covers/dicts/system-wrong.svg?v=2',
+  wordKnown: '/imgs/covers/dicts/system-known.svg?v=2',
+  articleCollect: '/imgs/covers/dicts/system-article-collect.svg?v=2',
 }
 
 const coverSrc = $computed(() => {
@@ -45,8 +45,8 @@ const coverSrc = $computed(() => {
   const cover =
     item?.cover ||
     (item?.id ? SYSTEM_COVER_MAP[String(item.id)] : '') ||
-    (item?.custom ? '/imgs/covers/dicts/custom.svg' : '') ||
-    '/imgs/covers/dicts/default.svg'
+    (item?.custom ? '/imgs/covers/dicts/custom.svg?v=2' : '') ||
+    '/imgs/covers/dicts/default.svg?v=2'
   return withAppBaseURL(cover)
 })
 
@@ -61,56 +61,176 @@ function handleClick(e: MouseEvent) {
 </script>
 
 <template>
-  <div style="width: var(--book-width)" :id="`dict-${item?.id}`" v-if="!isAdd" @click="handleClick">
+  <div class="book-item" :id="`dict-${item?.id}`" v-if="!isAdd" @click="handleClick">
     <div
-      class="book overflow-hidden relative"
+      class="book-card"
       :class="[showCheckbox && 'book-selectable', (selected || checked) && 'book-selected']"
+      role="button"
+      tabindex="0"
+      @keydown.enter.prevent="handleClick($event)"
     >
       <img
-        class="absolute top-0 left-0 w-full object-cover"
+        class="book-cover"
         :src="coverSrc"
         :alt="item?.name || ''"
         loading="lazy"
         decoding="async"
         draggable="false"
       />
-      <div class="absolute bottom-2 left-3 right-3">
-        <Progress
-          v-if="item?.lastLearnIndex && showProgress"
-          class="mt-1"
-          :percentage="progress"
-          :show-text="false"
-        ></Progress>
+      <div class="book-progress" v-if="item?.lastLearnIndex && showProgress">
+        <Progress :percentage="progress" :show-text="false"></Progress>
       </div>
-      <Checkbox
-        v-if="showCheckbox"
-        :model-value="checked"
-        @change="$emit('check')"
-        class="absolute left-2 bottom-3 z-3"
-      />
+      <div v-if="showCheckbox" class="book-check" @click.stop="emit('check')">
+        <Checkbox :model-value="checked" @change="$emit('check')" />
+      </div>
     </div>
-    <div class="flex justify-between items-center text-base mt-1">
-      <div class="flex-1 min-w-0 truncate">{{ item?.name }}</div>
-      <div class="shrink-0 ml-1 whitespace-nowrap text-sm">{{ studyProgress }}{{ item?.length }}{{ quantifier }}</div>
+    <div class="book-meta">
+      <div class="book-name">{{ item?.name }}</div>
+      <div class="book-count">{{ studyProgress }}{{ item?.length }}{{ quantifier }}</div>
     </div>
   </div>
-  <div v-else class="book" id="no-book" @click="handleClick">
-    <div class="h-full center text-2xl">
+  <div v-else class="book-item book-add-item">
+    <button class="book-card book-add" id="no-book" type="button" aria-label="Add dictionary" @click="handleClick">
       <IconFluentAdd16Regular />
-    </div>
+    </button>
   </div>
 </template>
 
 <style scoped lang="scss">
+.book-item {
+  width: var(--book-width);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  cursor: pointer;
+}
+
+.book-card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: var(--bg-book);
+  border: 2px solid var(--book-border);
+  border-bottom-width: 4px;
+  transition:
+    transform 0.12s ease,
+    border-color 0.12s ease;
+  outline: none;
+
+  &:focus-visible {
+    border-color: var(--color-accent);
+  }
+}
+
+.book-item:hover .book-card,
+.book-card:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--color-accent);
+}
+
+.book-cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.book-progress {
+  position: absolute;
+  left: 0.55rem;
+  right: 0.55rem;
+  bottom: 0.45rem;
+  z-index: 2;
+}
+
+.book-check {
+  position: absolute;
+  left: 0.5rem;
+  bottom: 0.5rem;
+  z-index: 3;
+}
+
+.book-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.book-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--color-main-text);
+}
+
+.book-count {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-sub-text);
+  white-space: nowrap;
+}
+
+.book-add {
+  background: var(--bg-card-secend);
+  border: 2px dashed var(--color-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-sub-text);
+  padding: 0;
+  cursor: pointer;
+
+  svg {
+    width: 1.7rem;
+    height: 1.7rem;
+  }
+
+  &:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent-strong);
+    background: var(--color-accent-soft);
+  }
+}
+
 .book-selectable {
   &:hover {
-    border-color: var(--color-input-border);
+    border-color: var(--color-accent);
   }
 }
 
 .book-selected {
-  @apply bg-fifth;
-  border-color: var(--color-select-bg) !important;
+  border-color: var(--color-accent) !important;
+  box-shadow: 0 0 0 3px var(--color-accent-ring);
 }
 
+@media (max-width: 768px) {
+  .book-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.05rem;
+  }
+
+  .book-name {
+    width: 100%;
+    font-size: 0.78rem;
+  }
+
+  .book-count {
+    font-size: 0.68rem;
+  }
+}
 </style>

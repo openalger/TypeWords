@@ -87,11 +87,12 @@ function onClick() {
 
   &.is-checked {
     .radio__inner {
-      background-color: #409eff;
+      background-color: var(--color-accent);
+      border-color: var(--color-accent);
     }
 
     .radio__label {
-      color: #409eff;
+      color: var(--color-accent-strong);
     }
 
     .radio__inner::after {

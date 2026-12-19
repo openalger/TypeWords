@@ -25,8 +25,9 @@ defineProps<{
 .setting-item {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  margin: 1rem 0;
+  gap: 0.45rem;
+  margin: 0.9rem 0;
+  padding: 0.25rem 0;
   width: 100%;
 }
 
@@ -43,18 +44,19 @@ defineProps<{
   gap: 0.2rem;
   min-width: 12rem;
   max-width: 18rem;
-  line-height: 1.4;
-  color: var(--color-font-1);
+  line-height: 1.45;
+  color: var(--color-main-text);
 }
 
 .setting-item__main-title {
-  font-size: 1.2rem;
-  font-weight: 600;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .setting-item__title {
-  font-size: 1rem;
-  font-weight: 500;
+  font-size: 0.95rem;
+  font-weight: 600;
 }
 
 .setting-item__control {
@@ -67,9 +69,9 @@ defineProps<{
 }
 
 .setting-item__desc {
-  font-size: 0.9rem;
-  color: var(--color-font-3);
-  line-height: 1.6;
+  font-size: 0.85rem;
+  color: var(--color-sub-text);
+  line-height: 1.65;
 }
 
 @media (max-width: 1024px) {

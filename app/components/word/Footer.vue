@@ -145,7 +145,7 @@ const showSkipStep = computed(() => flowDisplay.value.showSkipStep)
         </div>
       </div>
     </div>
-    <div class="progress-wrap flex gap-3 items-center color-gray">
+    <div class="progress-wrap flex gap-3 items-center color-gray" v-if="!settingStore.showToolbar">
       <span class="shrink-0">{{ status }}</span>
       <StageProgress :stages="stages" />
       <Tooltip title="进度 / 错误数 / 单词数">
@@ -176,8 +176,10 @@ const showSkipStep = computed(() => flowDisplay.value.showSkipStep)
   }
 
   .bottom {
-    @apply relative w-full box-border rounded-xl bg-second shadow-lg z-10 mb-3;
-    padding: 0.2rem var(--space) calc(0.4rem + env(safe-area-inset-bottom, 0px)) var(--space);
+    @apply relative w-full box-border rounded-2xl bg-second z-10 mb-3;
+    padding: 0.25rem var(--space) calc(0.45rem + env(safe-area-inset-bottom, 0px)) var(--space);
+    border: 1px solid var(--color-line);
+    box-shadow: var(--shadow-card);
 
     .stat {
       @apply flex justify-around gap-[var(--stat-gap)] mt-1;
@@ -255,18 +257,17 @@ const showSkipStep = computed(() => flowDisplay.value.showSkipStep)
       // 移动端按钮组调整 - 改为网格布局
       .flex.gap-2 {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 0.4rem;
         justify-content: center;
 
-        .base-icon {
-          padding: 0.3rem;
-          font-size: 1rem;
+        .icon-wrapper {
+          width: 100%;
           min-height: 44px;
           min-width: 44px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
+          padding: 0.35rem;
+          background: var(--color-third);
+          border-radius: 0.65rem;
         }
       }
     }
@@ -314,11 +315,12 @@ const showSkipStep = computed(() => flowDisplay.value.showSkipStep)
       }
 
       .flex.gap-2 {
-        gap: 0.2rem;
+        gap: 0.25rem;
 
-        .base-icon {
-          padding: 0.2rem;
-          font-size: 0.9rem;
+        .icon-wrapper {
+          min-height: 42px;
+          min-width: 42px;
+          padding: 0.25rem;
         }
       }
     }

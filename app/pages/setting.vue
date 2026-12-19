@@ -476,9 +476,11 @@ function disable360() {
 
 <template>
   <BasePage>
-    <div class="setting text-md card flex flex-col" style="height: calc(100vh - 3rem)">
-      <div class="page-title text-align-center">{{ $t('setting') }}</div>
-      <div class="flex flex-1 overflow-hidden gap-4">
+    <div class="setting card flex flex-col">
+      <div class="setting-head">
+        <div class="page-title">{{ $t('setting') }}</div>
+      </div>
+      <div class="setting-layout">
         <div class="left">
           <div class="tabs">
             <div class="tab" :class="tabIndex === 0 && 'active'" @click="tabIndex = 0">
@@ -526,8 +528,7 @@ function disable360() {
             </div>
           </div>
         </div>
-        <div class="col-line"></div>
-        <div class="flex-1 overflow-y-auto overflow-x-hidden pr-4 content">
+        <div class="content">
           <CommonSetting v-if="tabIndex === 0" />
           <FsrsSetting v-if="tabIndex === 1" />
           <WordSetting v-if="tabIndex === 2" />
@@ -766,7 +767,7 @@ function disable360() {
   </BackupGateDialog>
 
   <Dialog v-model="showHistoryDialog" :title="$t('history_data_dialog_title')">
-    <div class="p-4 w-120 max-h-100 overflow-auto">
+    <div class="p-4 w-120 max-w-[calc(100vw-2rem)] max-h-100 overflow-auto history-list">
       <div v-if="!historyBackups.length" class="color-gray">{{ $t('no_history_data') }}</div>
       <div v-else class="flex flex-col gap-3">
         <div>{{ $t('history_data_desc', { appName: APP_NAME }) }}</div>
@@ -789,118 +790,239 @@ function disable360() {
 
 <style scoped lang="scss">
 .account-box {
+  width: 100%;
   max-width: 32rem;
   padding: 0.5rem 0;
 }
 
-.col-line {
-  border-right: 2px solid var(--color-line);
+.setting {
+  height: calc(100vh - 4rem);
+  padding: 0;
+  overflow: hidden;
 }
 
-.setting {
-  .left {
+.setting-head {
+  padding: 1.1rem 1.25rem 0.85rem;
+  border-bottom: 1px solid var(--color-line);
+  flex-shrink: 0;
+}
+
+.setting-layout {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.setting .left {
+  width: 14.5rem;
+  flex-shrink: 0;
+  border-right: 2px solid var(--color-line);
+  padding: 0.75rem;
+  overflow-y: auto;
+  background: var(--bg-card-secend);
+
+  .tabs {
     display: flex;
     flex-direction: column;
+    gap: 0.25rem;
+
+    .tab {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.6rem 0.75rem;
+      border-radius: 0.75rem;
+      cursor: pointer;
+      font-family: var(--font-display);
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--color-sub-text);
+      transition:
+        background 0.15s ease,
+        color 0.15s ease;
+
+      svg {
+        width: 1.05rem;
+        height: 1.05rem;
+        flex-shrink: 0;
+      }
+
+      &:hover {
+        background: var(--color-third);
+        color: var(--color-main-text);
+      }
+
+      &.active {
+        background: var(--color-accent-soft);
+        color: var(--color-accent-strong);
+        font-weight: 800;
+      }
+
+      .red-point {
+        position: static;
+        margin-left: auto;
+      }
+    }
+  }
+}
+
+.setting .content {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 1rem 1.25rem 1.5rem;
+
+  .row {
+    min-height: 2.6rem;
+    display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 1.5rem;
+    padding: 0.15rem 0;
+
+    .wrapper {
+      min-height: 2rem;
+      flex: 1;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: var(--space);
+
+      span {
+        text-align: right;
+        color: var(--color-sub-text);
+      }
+
+      .set-key {
+        align-items: center;
+
+        input {
+          width: 9rem;
+          box-sizing: border-box;
+          margin-right: 0.6rem;
+          height: 2rem;
+          outline: none;
+          font-size: 0.95rem;
+          border: 2px solid var(--color-line);
+          border-radius: 0.65rem;
+          padding: 0 0.5rem;
+          background: var(--color-input-bg);
+          color: var(--color-main-text);
+        }
+      }
+    }
+
+    .main-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .item-title {
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+
+    .sub-title {
+      font-size: 0.85rem;
+      color: var(--color-sub-text);
+    }
+  }
+
+  .body {
+    height: 100%;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .scroll {
+    flex: 1;
+    padding-right: 0.4rem;
+    overflow: auto;
+  }
+
+  .line {
+    border-bottom: 1px solid var(--color-line);
+  }
+}
+
+.history-list {
+  max-width: calc(100vw - 2rem);
+}
+
+@media (max-width: 768px) {
+  .setting {
+    height: auto;
+    min-height: 0;
+    padding: 0;
+    overflow: visible;
+    margin-bottom: 1rem;
+  }
+
+  .setting-head {
+    padding: 0.95rem 0.9rem 0.7rem;
+  }
+
+  .setting-layout {
+    flex-direction: column;
+  }
+
+  .setting .left {
+    width: 100%;
+    border-right: none;
+    border-bottom: 2px solid var(--color-line);
+    padding: 0.5rem 0.65rem;
+    overflow-x: auto;
+    overflow-y: hidden;
 
     .tabs {
-      padding: 0.6rem 0;
-      display: flex;
-      flex-direction: column;
-      gap: 0.6rem;
+      flex-direction: row;
+      gap: 0.35rem;
+      width: max-content;
 
       .tab {
-        @apply cursor-pointer flex items-center relative;
-        border-radius: 0.5rem;
-        @apply w-auto p-1 lg:w-40 lg:p-2;
-        gap: 0.6rem;
-        transition: all 0.5s;
-
-        svg {
-          @apply text-lg shrink-0;
-        }
-
-        &:hover {
-          background: var(--color-fourth);
-        }
-
-        &.active {
-          background: var(--color-fourth);
-        }
+        flex-shrink: 0;
+        padding: 0.5rem 0.7rem;
+        font-size: 0.8rem;
+        white-space: nowrap;
       }
     }
   }
 
-  .content {
+  .setting .content {
+    overflow: visible;
+    padding: 0.75rem 0.85rem 1.25rem;
+
     .row {
-      min-height: 2.6rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: calc(var(--space) * 5);
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.5rem;
 
       .wrapper {
-        height: 2rem;
-        flex: 1;
-        display: flex;
-        justify-content: flex-end;
-        gap: var(--space);
+        width: 100%;
+        justify-content: flex-start;
+        flex-wrap: wrap;
 
         span {
-          text-align: right;
-          color: gray;
+          text-align: left;
         }
-
-        .set-key {
-          align-items: center;
-
-          input {
-            width: 9rem;
-            box-sizing: border-box;
-            margin-right: 0.6rem;
-            height: 1.8rem;
-            outline: none;
-            font-size: 1rem;
-            border: 1px solid gray;
-            border-radius: 0.2rem;
-            padding: 0 0.3rem;
-            background: var(--color-second);
-            color: var(--color-font-1);
-          }
-        }
-      }
-
-      .main-title {
-        font-size: 1.1rem;
-        font-weight: bold;
-      }
-
-      .item-title {
-        font-size: 1rem;
-      }
-
-      .sub-title {
-        font-size: 0.9rem;
       }
     }
 
     .body {
-      height: 100%;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
+      height: auto;
+      overflow: visible;
 
-    .scroll {
-      flex: 1;
-      padding-right: 0.6rem;
-      overflow: auto;
+      .scroll {
+        overflow: visible;
+      }
     }
+  }
 
-    .line {
-      border-bottom: 1px solid #c4c3c3;
-    }
+  .account-box {
+    max-width: 100%;
   }
 }
 </style>

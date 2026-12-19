@@ -6,7 +6,7 @@ import WeChat from '@/components/channel-icons/WeChat.vue'
 
 <template>
   <h1>{{ APP_NAME }}</h1>
-  <div class="w-120">
+  <div class="w-full max-w-120">
     <p class="text-xl">
       {{ $t('about_thanks') }}
     </p>

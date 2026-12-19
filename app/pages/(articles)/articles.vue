@@ -210,88 +210,93 @@ const { data: recommendBookList, isFetching } = useFetch(resourceWrap(DICT_LIST.
 
 <template>
   <BasePage>
-    <div class="card flex flex-col md:flex-row justify-between gap-space p-4 md:p-6">
-      <div class="">
-        <Book
-          v-if="base.sbook.id"
-          :is-add="false"
-          quantifier="篇"
-          :item="base.sbook"
-          :show-progress="false"
-          @click="goBookDetail(base.sbook)"
-        />
-        <Book v-else :is-add="true" @click="router.push('/book-list')" />
-      </div>
-      <div class="flex-1">
-        <div class="flex justify-between items-start">
-          <div class="flex items-center min-w-0">
-            <div class="title mr-4 truncate">{{ $t('this_week_record') }}</div>
-            <div class="flex gap-4 color-gray">
-              <div
-                class="w-6 h-6 md:w-8 md:h-8 rounded-md center text-sm md:text-base"
-                :class="item ? 'bg-[#409eff] color-white' : 'bg-gray-200'"
-                v-for="(item, i) in weekList"
-                :key="i"
-              >
-                {{ i + 1 }}
-              </div>
+    <div class="card home-hero">
+      <div class="hero-grid">
+        <div class="book-preview">
+          <Book
+            v-if="base.sbook.id"
+            :is-add="false"
+            quantifier="篇"
+            :item="base.sbook"
+            :show-progress="false"
+            @click="goBookDetail(base.sbook)"
+          />
+          <Book v-else :is-add="true" @click="router.push('/book-list')" />
+          <div class="min-w-0" v-if="base.sbook.id">
+            <div class="eyebrow">{{ $t('articles') }}</div>
+            <button type="button" class="dict-title" @click="goBookDetail(base.sbook)">{{ base.sbook.name }}</button>
+            <div class="text-xs muted mt-1">
+              {{ base.sbook?.lastLearnIndex || 0 }} / {{ base.sbook?.length || 0 }} 篇
             </div>
           </div>
-          <div class="flex gap-4 items-center" v-opacity="base.sbook.id">
-            <div class="color-link cursor-pointer" @click="router.push('/book-list')">{{ $t('change_book') }}</div>
-          </div>
         </div>
-        <div class="flex flex-col sm:flex-row gap-3 items-center mt-3 gap-space w-full">
-          <div
-            class="w-full sm:flex-1 rounded-xl p-4 box-border relative bg-[var(--bg-history)] border border-gray-200"
-          >
-            <div class="text-[#409eff] text-xl font-bold">{{ todayTotalSpend }}</div>
-            <div class="text-gray-500">{{ $t('today_study_time') }}</div>
-          </div>
-          <div
-            class="w-full sm:flex-1 rounded-xl p-4 box-border relative bg-[var(--bg-history)] border border-gray-200"
-          >
-            <div class="text-[#409eff] text-xl font-bold">{{ totalDay }}</div>
-            <div class="text-gray-500">{{ $t('total_study_days') }}</div>
-          </div>
-          <div
-            class="w-full sm:flex-1 rounded-xl p-4 box-border relative bg-[var(--bg-history)] border border-gray-200"
-          >
-            <div class="text-[#409eff] text-xl font-bold">{{ totalSpend }}</div>
-            <div class="text-gray-500">{{ $t('total_study_time') }}</div>
-          </div>
-        </div>
-        <div class="flex gap-3 mt-3">
-          <Progress
-            class="w-full md:w-auto"
-            size="large"
-            :percentage="base.currentBookProgress"
-            :format="() => `${base.sbook?.lastLearnIndex || 0}/${base.sbook?.length || 0}篇`"
-            :show-text="true"
-          ></Progress>
 
-          <BaseButton size="large" class="w-full md:w-auto" @click="startStudy" :disabled="!base.sbook.name">
-            <div class="flex items-center gap-2 justify-center w-full">
-              <span class="line-height-[2]">{{ isSaveData ? $t('continue_learning') : $t('start_learning') }}</span>
-              <IconFluentArrowCircleRight16Regular class="text-xl" />
+        <div class="article-task">
+          <div class="section-head">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="icon-tile">
+                <IconFluentBookLetter20Regular />
+              </div>
+              <div class="title">{{ $t('this_week_record') }}</div>
             </div>
-          </BaseButton>
+            <button type="button" class="text-link" @click="router.push('/book-list')">
+              {{ $t('change_book') }}
+            </button>
+          </div>
+
+          <div class="week-row">
+            <div v-for="(item, i) in weekList" :key="i" class="week-day" :class="{ active: item }">
+              {{ i + 1 }}
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat2">
+              <div class="num">{{ todayTotalSpend }}</div>
+              <div class="txt">{{ $t('today_study_time') }}</div>
+            </div>
+            <div class="stat2">
+              <div class="num">{{ totalDay }}</div>
+              <div class="txt">{{ $t('total_study_days') }}</div>
+            </div>
+            <div class="stat2">
+              <div class="num">{{ totalSpend }}</div>
+              <div class="txt">{{ $t('total_study_time') }}</div>
+            </div>
+          </div>
+
+          <div class="article-actions">
+            <Progress
+              class="flex-1 min-w-0"
+              size="large"
+              :percentage="base.currentBookProgress"
+              :format="() => `${base.sbook?.lastLearnIndex || 0}/${base.sbook?.length || 0}篇`"
+              :show-text="true"
+            ></Progress>
+            <BaseButton size="large" @click="startStudy" :disabled="!base.sbook.name">
+              <div class="flex items-center gap-2 justify-center w-full">
+                <span class="line-height-[2]">{{ isSaveData ? $t('continue_learning') : $t('start_learning') }}</span>
+                <IconFluentArrowCircleRight16Regular class="text-xl" />
+              </div>
+            </BaseButton>
+          </div>
         </div>
       </div>
     </div>
 
-    <div class="card flex flex-col">
-      <div class="flex justify-between">
+    <div class="card">
+      <div class="section-head">
         <div class="title">{{ $t('my_books') }}</div>
-        <div class="flex gap-4 items-center">
+        <div class="section-actions">
           <PopConfirm title="确认删除所有选中书籍？" @confirm="handleBatchDel" v-if="selectIds.length">
             <BaseIcon class="del" :title="$t('delete')">
               <DeleteIcon />
             </BaseIcon>
           </PopConfirm>
 
-          <div
-            class="color-link cursor-pointer"
+          <button
+            type="button"
+            class="text-link"
             v-if="base.article.bookList.length > 1"
             @click="
               () => {
@@ -301,13 +306,13 @@ const { data: recommendBookList, isFetching } = useFetch(resourceWrap(DICT_LIST.
             "
           >
             {{ isMultiple ? $t('cancel') : $t('manage_books') }}
-          </div>
-          <div class="color-link cursor-pointer" @click="nav('/book/new', { isAdd: true })">
+          </button>
+          <button type="button" class="text-link" @click="nav('/book/new', { isAdd: true })">
             {{ $t('create_personal_book') }}
-          </div>
+          </button>
         </div>
       </div>
-      <div class="flex gap-4 flex-wrap mt-4">
+      <div class="book-grid mt-4">
         <Book
           :is-add="false"
           :is-user="true"
@@ -317,26 +322,28 @@ const { data: recommendBookList, isFetching } = useFetch(resourceWrap(DICT_LIST.
           @check="() => toggleSelect(item)"
           :show-checkbox="isMultiple && j >= 1"
           v-for="(item, j) in base.article.bookList"
+          :key="item.id"
           @click="goBookDetail(item)"
         />
         <Book :is-add="true" @click="router.push('/book-list')" />
       </div>
     </div>
 
-    <div class="card flex flex-col min-h-50" v-loading="isFetching">
-      <div class="flex justify-between">
+    <div class="card" v-loading="isFetching">
+      <div class="section-head">
         <div class="title">{{ $t('recommend') }}</div>
-        <div class="flex gap-4 items-center">
-          <div class="color-link cursor-pointer" @click="router.push('/book-list')">{{ $t('more') }}</div>
+        <div class="section-actions">
+          <button type="button" class="text-link" @click="router.push('/book-list')">{{ $t('more') }}</button>
         </div>
       </div>
 
-      <div class="flex gap-4 flex-wrap mt-4">
+      <div class="book-grid mt-4">
         <Book
           :is-add="false"
           quantifier="篇"
           :item="item as any"
           v-for="(item, j) in recommendBookList"
+          :key="item.id"
           @click="goBookDetail(item as any)"
         />
       </div>
@@ -345,16 +352,250 @@ const { data: recommendBookList, isFetching } = useFetch(resourceWrap(DICT_LIST.
 </template>
 
 <style scoped lang="scss">
-.stat {
-  @apply rounded-xl p-4 box-border relative flex-1 bg-[var(--bg-history)];
-  border: 1px solid gainsboro;
+.home-hero {
+  padding: 0;
+  overflow: hidden;
+}
+
+.hero-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
+  gap: 1.25rem;
+  padding: 1.25rem;
+}
+
+.book-preview {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+  font-size: 0.7rem;
+  font-weight: 800;
+  margin-bottom: 0.35rem;
+}
+
+.dict-title {
+  display: block;
+  max-width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2vw, 1.55rem);
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--color-main-text);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+
+  &:hover {
+    color: var(--color-accent-strong);
+  }
+}
+
+.article-task {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem;
+  border-radius: 1.1rem;
+  background: var(--bg-card-secend);
+  border: 2px solid var(--color-line);
+  border-bottom-width: 4px;
+  min-width: 0;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.section-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.text-link {
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: var(--color-accent-strong);
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 800;
+
+  &:hover {
+    opacity: 0.75;
+  }
+}
+
+.week-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.week-day {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--color-sub-text);
+  background: var(--color-card-bg);
+  border: 2px solid var(--color-line);
+
+  &.active {
+    color: #163500;
+    background: var(--color-accent);
+    border-color: var(--color-accent-2);
+  }
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.stat2 {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.8rem;
+  border-radius: 1rem;
+  background: var(--color-card-bg);
+  border: 2px solid var(--color-line);
+  border-bottom-width: 4px;
+  min-width: 0;
 
   .num {
-    @apply color-[#409eff] text-xl font-bold;
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--color-main-text);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
   }
 
   .txt {
-    @apply color-gray-500;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-sub-text);
+    line-height: 1.35;
+  }
+}
+
+.article-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: auto;
+}
+
+.book-grid {
+  --book-width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 1.1rem 0.95rem;
+}
+
+@media (max-width: 1024px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .hero-grid {
+    padding: 1rem;
+    gap: 1rem;
+  }
+
+  .book-preview {
+    align-items: center;
+  }
+
+  .article-task {
+    padding: 0.85rem;
+  }
+
+  .stats-grid {
+    gap: 0.5rem;
+  }
+
+  .stat2 {
+    padding: 0.65rem;
+
+    .num {
+      font-size: 1.1rem;
+    }
+
+    .txt {
+      font-size: 0.68rem;
+    }
+  }
+
+  .article-actions {
+    flex-direction: column;
+    align-items: stretch;
+
+    :deep(.base-button) {
+      width: 100%;
+    }
+  }
+
+  .book-grid {
+    grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr));
+    gap: 0.85rem 0.65rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .stats-grid {
+    gap: 0.4rem;
+  }
+
+  .stat2 {
+    padding: 0.55rem;
+
+    .num {
+      font-size: 0.98rem;
+    }
+
+    .txt {
+      font-size: 0.64rem;
+    }
+  }
+
+  .book-grid {
+    grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr));
+    gap: 0.75rem 0.5rem;
   }
 }
 </style>

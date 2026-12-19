@@ -373,18 +373,18 @@ onBeforeUnmount(() => {
     top: 50%;
     left: 0;
     right: 0;
-    height: 6px;
-    background-color: #ddd;
-    border-radius: 2px;
+    height: 8px;
+    background-color: var(--color-progress-bar);
+    border-radius: 999px;
     transform: translateY(-50%);
   }
 
   &__fill {
     position: absolute;
     top: 50%;
-    height: 6px;
-    background-color: #409eff;
-    border-radius: 2px;
+    height: 8px;
+    background-color: var(--color-accent);
+    border-radius: 999px;
     transform: translateY(-50%);
     pointer-events: auto;
 
@@ -400,10 +400,10 @@ onBeforeUnmount(() => {
   &__thumb {
     position: absolute;
     top: 50%;
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
     background-color: #fff;
-    border: 2px solid #409eff;
+    border: 3px solid var(--color-accent);
     border-radius: 50%;
     transform: translate(-50%, -50%);
     cursor: grab;
@@ -412,7 +412,7 @@ onBeforeUnmount(() => {
 
     &:focus {
       outline: none;
-      box-shadow: 0 0 5px #409eff;
+      box-shadow: 0 0 0 4px var(--color-accent-ring);
       cursor: grabbing;
     }
   }

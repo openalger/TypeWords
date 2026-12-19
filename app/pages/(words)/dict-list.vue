@@ -112,15 +112,17 @@ watch(dict_list, val => {
 <template>
   <BasePage>
     <div class="card min-h-200 dict-list-page" v-loading="isFetching">
-      <div class="flex items-center relative gap-2 header-section">
-        <BackIcon class="z-2" @click="router.back" />
-        <div class="flex flex-1 gap-4" v-if="showSearchInput">
-          <BaseInput clearable placeholder="请输入词典名称/缩写/类别" v-model="searchKey" class="flex-1" autofocus />
-          <BaseButton @click="((showSearchInput = false), (searchKey = ''))">{{ $t('cancel') }}</BaseButton>
+      <div class="dict-header">
+        <div class="dict-header-left">
+          <BackIcon @click="router.back" />
+          <div class="page-title">{{ $t('dict_list') }}</div>
         </div>
-        <div class="py-1 flex flex-1 justify-end" v-else>
-          <span class="page-title absolute w-full center">{{ $t('dict_list') }}</span>
-          <BaseIcon :title="$t('search')" @click="showSearchInput = true" class="z-1" icon="fluent:search-24-regular">
+        <div class="dict-header-right">
+          <div v-if="showSearchInput" class="search-box">
+            <BaseInput clearable placeholder="请输入词典名称/缩写/类别" v-model="searchKey" class="flex-1" autofocus />
+            <BaseButton @click="((showSearchInput = false), (searchKey = ''))">{{ $t('cancel') }}</BaseButton>
+          </div>
+          <BaseIcon v-else :title="$t('search')" @click="showSearchInput = true">
             <IconFluentSearch24Regular />
           </BaseIcon>
         </div>
@@ -150,75 +152,77 @@ watch(dict_list, val => {
 </template>
 
 <style scoped lang="scss">
+.dict-list-page {
+  min-height: 70vh;
+}
+
+.dict-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.dict-header-left {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.dict-header-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 1;
+  max-width: 32rem;
+  min-width: 0;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+}
 
 @media (max-width: 768px) {
   .dict-list-page {
-    padding: 0.8rem;
+    padding: 0.85rem;
+    min-height: 60vh;
     margin-bottom: 1rem;
-
-    .header-section {
-      flex-direction: column;
-      gap: 0.5rem;
-
-      .flex.flex-1.gap-4 {
-        width: 100%;
-
-        .base-input {
-          font-size: 0.9rem;
-        }
-
-        .base-button {
-          padding: 0.5rem 0.8rem;
-          font-size: 0.9rem;
-        }
-      }
-
-      .py-1.flex.flex-1.justify-end {
-        width: 100%;
-
-        .page-title {
-          font-size: 1.2rem;
-        }
-
-        .base-icon {
-          font-size: 1.2rem;
-        }
-      }
-    }
-
-    .mt-4 {
-      margin-top: 0.8rem;
-    }
   }
-}
 
-// 超小屏幕适配
-@media (max-width: 480px) {
-  .dict-list-page {
-    padding: 0.5rem;
+  .dict-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    margin-bottom: 0.9rem;
+  }
 
-    .header-section {
-      .flex.flex-1.gap-4 {
-        .base-input {
-          font-size: 0.8rem;
-        }
+  .dict-header-right {
+    max-width: 100%;
+    justify-content: flex-end;
+  }
 
-        .base-button {
-          padding: 0.4rem 0.6rem;
-          font-size: 0.8rem;
-        }
-      }
+  .dict-header-left {
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
 
-      .py-1.flex.flex-1.justify-end {
-        .page-title {
-          font-size: 1rem;
-        }
+  .dict-header-left .page-title {
+    font-size: 1.2rem;
+    flex: 1;
+    text-align: center;
+  }
 
-        .base-icon {
-          font-size: 1rem;
-        }
-      }
-    }
+  .dict-header-right .base-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.75rem;
+    background: var(--color-third);
+    border: 1px solid var(--color-line);
   }
 }
 </style>

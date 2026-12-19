@@ -25,21 +25,22 @@ const emit = defineEmits(['click'])
 </template>
 
 <style scoped lang="scss">
-$w: 1.4rem;
+$w: 1.25rem;
 .icon-wrapper {
   cursor: pointer;
-  //padding: 2rem;
-  width: 2rem;
-  height: 2rem;
+  width: 2.2rem;
+  height: 2.2rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 0.3rem;
+  border-radius: 0.75rem;
   background: transparent;
-  transition: all 0.3s;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 
   &:hover:not(.disabled, .noBg) {
-    background: var(--color-fourth);
+    background: var(--color-third);
   }
 
   &.disabled {
@@ -48,7 +49,8 @@ $w: 1.4rem;
   }
 
   &.active {
-    background: var(--color-fourth);
+    background: var(--color-accent-soft);
+    color: var(--color-accent-strong);
   }
 
   :deep(svg) {

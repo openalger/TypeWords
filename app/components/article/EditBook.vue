@@ -109,7 +109,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div :class="fluid ? 'w-full mt-4' : 'w-120 mt-4'">
+  <div :class="fluid ? 'w-full mt-4' : 'w-full max-w-120 mt-4'">
     <Form ref="dictFormRef" :rules="dictRules" :model="dictForm" label-width="8rem">
       <FormItem :label="$t('name')" prop="name">
         <BaseInput v-model="dictForm.name" />

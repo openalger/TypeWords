@@ -68,7 +68,7 @@ const qqQrSrc = withAppBaseURL('/imgs/channel/qq.jpg')
   </div>
 
   <Dialog v-model="showXhsDialog" :title="$t('xiaohongshu')">
-    <div class="w-120 p-6 pt-0">
+    <div class="w-full max-w-120 p-6 pt-0">
       <div class="mb-4">
         {{ $t('xiaohongshu_desc') }}
       </div>
@@ -79,7 +79,7 @@ const qqQrSrc = withAppBaseURL('/imgs/channel/qq.jpg')
   </Dialog>
 
   <Dialog v-model="showQQDialog" :title="$t('qq_group')">
-    <div class="w-120 p-6 pt-0">
+    <div class="w-full max-w-120 p-6 pt-0">
       <div class="mb-4">
         <span>{{ $t('community_desc') }}</span>
       </div>

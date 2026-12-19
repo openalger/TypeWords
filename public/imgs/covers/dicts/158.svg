@@ -1,45 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420" role="img" aria-label="人教版(新起点)五年级下 dictionary cover">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#082F49"/>
-      <stop offset="0.55" stop-color="#075985"/>
-      <stop offset="1" stop-color="#38BDF8"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.82" cy="0.12" r="0.85">
-      <stop offset="0" stop-color="#E0F2FE" stop-opacity="0.34"/>
-      <stop offset="0.55" stop-color="#E0F2FE" stop-opacity="0.06"/>
-      <stop offset="1" stop-color="#E0F2FE" stop-opacity="0"/>
-    </radialGradient>
-    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
-      <circle cx="2" cy="2" r="1.1" fill="#FFFFFF" opacity="0.10"/>
-    </pattern>
-  </defs>
-  <rect width="300" height="420" fill="url(#bg)"/>
-  <rect width="300" height="420" fill="url(#glow)"/>
-  <circle cx="225" cy="89" r="116" fill="#E0F2FE" opacity="0.10"/>
-  <circle cx="225" cy="89" r="94" fill="none" stroke="#E0F2FE" stroke-width="1.5" opacity="0.22"/>
+  <rect width="300" height="420" fill="#2F9E44"/>
+  <rect x="0" y="0" width="14" height="420" fill="#237A34"/>
+  <path d="M14 318 Q150 268 300 318 V420 H14 Z" fill="#69DB7C"/>
+  <circle cx="238" cy="92" r="70" fill="#DCFCE7" opacity="0.55"/>
   
-  <path d="M0 -26 L7.3 -7.3 L26 0 L7.3 7.3 L0 26 L-7.3 7.3 L-26 0 L-7.3 -7.3 Z" transform="translate(236 300) rotate(15)" fill="#E0F2FE" opacity="0.14"/>
-  <path d="M0 -16 L4.5 -4.5 L16 0 L4.5 4.5 L0 16 L-4.5 4.5 L-16 0 L-4.5 -4.5 Z" transform="translate(64 340) rotate(7)" fill="#E0F2FE" opacity="0.14"/>
-  <path d="M0 -12 L3.4 -3.4 L12 0 L3.4 3.4 L0 12 L-3.4 3.4 L-12 0 L-3.4 -3.4 Z" transform="translate(270 380) rotate(44)" fill="#E0F2FE" opacity="0.14"/>
-  <path d="M0 -10 L2.8 -2.8 L10 0 L2.8 2.8 L0 10 L-2.8 2.8 L-10 0 L-2.8 -2.8 Z" transform="translate(44 150) rotate(36)" fill="#E0F2FE" opacity="0.14"/>
-  <rect width="300" height="420" fill="url(#dots)" opacity="0.55"/>
-  <rect x="0" y="0" width="6" height="420" fill="#E0F2FE" opacity="0.85"/>
+  <path d="M0 -30 L9.0 -9.0 L30 0 L9.0 9.0 L0 30 L-9.0 9.0 L-30 0 L-9.0 -9.0 Z" transform="translate(232 286) rotate(15)" fill="#DCFCE7" opacity="0.55"/>
+  <path d="M0 -18 L5.4 -5.4 L18 0 L5.4 5.4 L0 18 L-5.4 5.4 L-18 0 L-5.4 -5.4 Z" transform="translate(62 330) rotate(7)" fill="#DCFCE7" opacity="0.55"/>
+  <path d="M0 -14 L4.2 -4.2 L14 0 L4.2 4.2 L0 14 L-4.2 4.2 L-14 0 L-4.2 -4.2 Z" transform="translate(262 368) rotate(44)" fill="#DCFCE7" opacity="0.55"/>
+  <path d="M0 -12 L3.6 -3.6 L12 0 L3.6 3.6 L0 12 L-3.6 3.6 L-12 0 L-3.6 -3.6 Z" transform="translate(48 150) rotate(36)" fill="#DCFCE7" opacity="0.55"/>
 
   <g>
-    <rect x="30" y="28" width="85.0" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.16" stroke="#FFFFFF" stroke-opacity="0.28"/>
-    <text x="46" y="50" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif" font-size="17" font-weight="600" fill="#FFFFFF">人教版</text>
+    <rect x="32" y="28" width="85.0" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.72"/>
+    <text x="48" y="50" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif" font-size="17" font-weight="700" fill="#FFFFFF">人教版</text>
   </g>
-  <g transform="translate(258 48)">
-    <circle r="27" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.25"/>
-    <g transform="translate(-12 -12) scale(1)" color="#E0F2FE"><path d="m12 3.2 2.3 5.1 5.5.6-4.1 3.7 1.2 5.4L12 15.2 7.1 18l1.2-5.4-4.1-3.7 5.5-.6L12 3.2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M18.5 15.5v3.2M17 17.1h3M5.2 5.8v2.4M4 7h2.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></g>
+  <g transform="translate(252 48)">
+    <rect x="-25" y="-25" width="50" height="50" rx="15" fill="#FFFFFF" fill-opacity="0.92"/>
+    <g transform="translate(-12 -12) scale(1)" color="#2F9E44"><path d="m12 3.2 2.3 5.1 5.5.6-4.1 3.7 1.2 5.4L12 15.2 7.1 18l1.2-5.4-4.1-3.7 5.5-.6L12 3.2Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M18.5 15.5v3.2M17 17.1h3M5.2 5.8v2.4M4 7h2.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></g>
   </g>
 
   <g>
-    <text x="30" y="198.4" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif" font-size="34" font-weight="800" fill="#FFFFFF" letter-spacing="-0.5">人教版(新起点)</text><text x="30" y="239.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif" font-size="34" font-weight="800" fill="#FFFFFF" letter-spacing="-0.5">五年级下</text>
+    <text x="32" y="198.4" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif" font-size="34" font-weight="800" fill="#FFFFFF" letter-spacing="-0.5">人教版(新起点)</text><text x="32" y="239.2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif" font-size="34" font-weight="800" fill="#FFFFFF" letter-spacing="-0.5">五年级下</text>
   </g>
 
-  <line x1="30" y1="352" x2="270" y2="352" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1"/>
-  <text x="30" y="384" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif" font-size="13" font-weight="700" letter-spacing="2.4" fill="#FFFFFF" fill-opacity="0.82">TYPE WORDS</text>
-  <text x="270" y="384" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif" font-size="13" font-weight="700" letter-spacing="1.2" fill="#FFFFFF" fill-opacity="0.9">96 WORDS</text>
+  <text x="32" y="392" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif" font-size="14" font-weight="800" fill="#FFFFFF">TypeWords</text>
+  <text x="268" y="392" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif" font-size="14" font-weight="800" fill="#FFFFFF">96 WORDS</text>
 </svg>

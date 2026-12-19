@@ -61,6 +61,11 @@ import {
 import dayjs from 'dayjs'
 import { getActiveCustomFlowId, getUserFlow } from '@/core/composables/practice-words/practice-flow-runtime.ts'
 import { createStudyTask } from '@/core/composables/practice-words/study-task.ts'
+import { withAppBaseURL } from '@/core/utils/base-url'
+
+definePageMeta({
+  alias: ['/'],
+})
 
 const store = useBaseStore()
 const settingStore = useSettingStore()
@@ -536,6 +541,11 @@ async function saveLastPracticeIndex(e) {
 
 const { data: recommendDictList, isFetching } = useFetch(resourceWrap(DICT_LIST.WORD.RECOMMENDED)).json()
 
+const currentDictCover = $computed(() => {
+  const cover = store.sdict?.cover
+  return cover ? withAppBaseURL(cover) : ''
+})
+
 const systemPracticeText = $computed(() => {
   if (settingStore.wordPracticeMode === WordPracticeMode.Free) {
     return '开始学习'
@@ -566,228 +576,244 @@ onUnmounted(() => {
       >当前 2study.top 域名将在 7 月 3 号停止使用
     </div>
 
-    <div class="card flex flex-col md:flex-row gap-4">
-      <div class="flex-1 flex flex-col justify-between">
-        <div class="flex gap-3">
-          <div class="p-1 center rounded-full bg-white">
-            <IconFluentBookNumber20Filled class="text-xl color-link" />
-          </div>
-          <div @click="goDictDetail(store.sdict)" class="text-2xl font-bold cursor-pointer">
-            {{ store.sdict.name || $t('no_dict_selected') }}
-          </div>
-        </div>
-
-        <template v-if="store.sdict.id">
-          <div class="mt-4 space-y-2">
-            <div class="text-sm flex justify-between">
-              <span v-opacity="store.sdict.id && store.sdict.lastLearnIndex < store.sdict.length">
-                {{ $t('estimated_completion') }}：{{
-                  _getAccomplishDate(
-                    store.sdict.words.length - store.sdict.lastLearnIndex,
-                    store.sdict.perDayStudyNumber
-                  )
-                }}
-              </span>
+    <div class="card home-hero">
+      <div class="hero-grid">
+        <section class="current-dict">
+          <div class="flex items-start gap-3">
+            <div class="dict-thumb" v-if="currentDictCover">
+              <img :src="currentDictCover" :alt="store.sdict.name || ''" />
             </div>
-            <Progress size="large" :percentage="store.currentStudyProgress" :show-text="false"></Progress>
-
-            <div class="text-sm flex justify-between">
-              <span>{{ progressTextLeft }}</span>
-              <span> {{ store.sdict?.lastLearnIndex }} / {{ store.sdict.length }} 词</span>
+            <div class="icon-tile" v-else>
+              <IconFluentBookNumber20Filled />
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="eyebrow">{{ $t('words') }}</div>
+              <button type="button" @click="goDictDetail(store.sdict)" class="dict-title">
+                {{ store.sdict.name || $t('no_dict_selected') }}
+              </button>
             </div>
           </div>
-          <div class="flex items-center mt-4 gap-4">
-            <BaseButton type="info" size="small" @click="router.push('/dict-list')">
-              <div class="center gap-1">
-                <IconFluentArrowSwap20Regular />
+
+          <template v-if="store.sdict.id">
+            <div class="mt-4">
+              <div class="flex items-center justify-between gap-3 text-xs muted mb-2">
+                <span v-opacity="store.sdict.id && store.sdict.lastLearnIndex < store.sdict.length">
+                  {{ $t('estimated_completion') }}：{{
+                    _getAccomplishDate(
+                      store.sdict.words.length - store.sdict.lastLearnIndex,
+                      store.sdict.perDayStudyNumber
+                    )
+                  }}
+                </span>
+                <span class="font-semibold color-main whitespace-nowrap">
+                  {{ store.sdict?.lastLearnIndex }} / {{ store.sdict.length }} 词
+                </span>
+              </div>
+              <Progress size="large" :percentage="store.currentStudyProgress" :show-text="false"></Progress>
+              <div class="flex items-center justify-between gap-3 mt-2 text-xs muted">
+                <span>{{ progressTextLeft }}</span>
+                <span class="font-semibold color-main">{{ store.currentStudyProgress }}%</span>
+              </div>
+            </div>
+            <div class="flex items-center mt-4 gap-2 flex-wrap">
+              <BaseButton type="info" size="small" @click="router.push('/dict-list')">
+                <div class="center gap-1.5">
+                  <IconFluentArrowSwap20Regular />
+                  <span>{{ $t('select_dict') }}</span>
+                </div>
+              </BaseButton>
+              <PopConfirm
+                :disabled="!isSaveData"
+                title="当前存在未完成的学习任务，修改会重新生成学习任务，是否继续？"
+                @confirm="check(() => (showChangeLastPracticeIndexDialog = true))"
+              >
+                <BaseButton type="info" size="small" v-if="store.sdict.id">
+                  <div class="center gap-1.5">
+                    <IconFluentSlideTextTitleEdit20Regular />
+                    <span>{{ $t('change_progress') }}</span>
+                  </div>
+                </BaseButton>
+              </PopConfirm>
+            </div>
+          </template>
+
+          <div class="empty-dict" v-else>
+            <div class="text-base md:text-lg font-semibold">{{ $t('select_dict_to_start') }}</div>
+            <BaseButton id="step1" type="primary" size="large" @click="router.push('/dict-list')">
+              <div class="center gap-1.5">
+                <IconFluentAdd16Regular />
                 <span>{{ $t('select_dict') }}</span>
               </div>
             </BaseButton>
-            <PopConfirm
-              :disabled="!isSaveData"
-              title="当前存在未完成的学习任务，修改会重新生成学习任务，是否继续？"
-              @confirm="check(() => (showChangeLastPracticeIndexDialog = true))"
+          </div>
+        </section>
+
+        <section class="task-panel" :class="!store.sdict.id && 'is-disabled'">
+          <div class="task-head">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="icon-tile amber">
+                <IconFluentStar20Filled />
+              </div>
+              <div class="min-w-0">
+                <div class="task-title">{{ isSaveData ? $t('last_task') : $t('today_task') }}</div>
+                <div class="text-xs muted mt-0.5" v-if="store.sdict.id">
+                  {{ $t('daily_goal') }} ·
+                  <span class="font-semibold color-main">{{ store.sdict.perDayStudyNumber }}</span>
+                  {{ $t('words_count') }}
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0" v-if="store.sdict.id">
+              <button type="button" class="text-link" @click="showPracticeWordListDialog = true">
+                {{ $t('word_list') }}
+              </button>
+              <PopConfirm
+                :disabled="!isSaveData"
+                title="当前存在未完成的学习任务，修改会重新生成学习任务，是否继续？"
+                @confirm="check(() => (showPracticeSettingDialog = true))"
+              >
+                <BaseButton type="info" size="small">{{ $t('change') }}</BaseButton>
+              </PopConfirm>
+            </div>
+          </div>
+
+          <div class="task-stats">
+            <div class="task-stat">
+              <div class="num">{{ practiceData?.taskWords?.new?.length ?? 0 }}</div>
+              <div class="txt">{{ $t('new_words') }}</div>
+            </div>
+            <div class="task-stat">
+              <div class="num">
+                {{ practiceData?.taskWords?.review?.length ?? 0 }}
+                <span class="num-hint" v-if="!practiceData?.taskWords?.review?.length">(暂无到期词)</span>
+              </div>
+              <div class="txt flex center gap-1">
+                <span>{{ $t('review') }}</span>
+                <Tooltip>
+                  <IconFluentQuestionCircle20Regular width="16" />
+                  <template #reference>
+                    <div class="whitespace-pre-wrap">{{ reviewWordTip }}</div>
+                  </template>
+                </Tooltip>
+              </div>
+              <div class="review-switch" v-if="!isSaveData && dueReviewCount === 0">
+                <span>加入随机复习</span>
+                <Switch :model-value="settingStore.autoAddRandomReviewWhenNoDue" @change="toggleAutoAddRandomReview" />
+              </div>
+            </div>
+          </div>
+
+          <div class="task-actions btn-no-margin">
+            <OptionButton
+              class="flex-1 primary-btn"
+              :class="{ 'is-disabled': !store.sdict.id }"
             >
-              <BaseButton type="info" size="small" v-if="store.sdict.id">
-                <div class="center gap-1">
-                  <IconFluentSlideTextTitleEdit20Regular />
-                  <span>{{ $t('change_progress') }}</span>
+              <BaseButton
+                size="large"
+                type="primary"
+                :disabled="!store.sdict.id"
+                :loading="loading"
+                @click="systemPractice"
+              >
+                <div class="flex items-center gap-2">
+                  <span class="line-height-[2]">{{ systemPracticeText }}</span>
+                  <IconFluentArrowCircleRight16Regular class="text-xl" />
                 </div>
               </BaseButton>
-            </PopConfirm>
-          </div>
-        </template>
+              <template #options>
+                <BaseButton
+                  class="w-full"
+                  v-if="
+                    settingStore.wordPracticeMode !== WordPracticeMode.System &&
+                    settingStore.wordPracticeMode !== WordPracticeMode.Free
+                  "
+                  @click="startPractice(WordPracticeMode.System, true)"
+                >
+                  {{ $t('smart_learning') }}
+                </BaseButton>
 
-        <div class="flex items-center gap-4 mt-2 flex-1" v-else>
-          <div class="title">{{ $t('select_dict_to_start') }}</div>
-          <BaseButton id="step1" type="primary" size="large" @click="router.push('/dict-list')">
-            <div class="center gap-1">
-              <IconFluentAdd16Regular />
-              <span>{{ $t('select_dict') }}</span>
-            </div>
-          </BaseButton>
-        </div>
-      </div>
-      <div class="flex-1 mt-4 md:mt-0" :class="!store.sdict.id && 'opacity-30 cursor-not-allowed'">
-        <div class="flex justify-between">
-          <div class="flex items-center gap-2">
-            <div class="p-2 center rounded-full bg-white">
-              <IconFluentStar20Filled class="text-lg color-amber" />
-            </div>
-            <div class="text-xl font-bold">
-              {{ isSaveData ? $t('last_task') : $t('today_task') }}
-            </div>
-            <span class="color-link cursor-pointer" v-if="store.sdict.id" @click="showPracticeWordListDialog = true">{{
-              $t('word_list')
-            }}</span>
-            <!--            <span class="color-link cursor-pointer ml-2" @click="nav('/practice-flow-editor', {})">流程编排</span>-->
-          </div>
-          <div class="flex gap-1 items-center" v-if="store.sdict.id">
-            {{ $t('daily_goal') }}
-            <div style="color: #ac6ed1" class="bg-third px-2 h-10 flex center text-2xl rounded">
-              {{ store.sdict.id ? store.sdict.perDayStudyNumber : 0 }}
-            </div>
-            {{ $t('words_count') }}
-            <PopConfirm
-              :disabled="!isSaveData"
-              title="当前存在未完成的学习任务，修改会重新生成学习任务，是否继续？"
-              @confirm="check(() => (showPracticeSettingDialog = true))"
-            >
-              <BaseButton type="info" size="small">{{ $t('change') }}</BaseButton>
-            </PopConfirm>
-          </div>
-        </div>
-        <div class="flex mt-4 justify-between">
-          <div class="stat">
-            <div class="num">{{ practiceData?.taskWords?.new?.length }}</div>
-            <div class="txt">{{ $t('new_words') }}</div>
-          </div>
-          <div class="stat">
-            <div class="num flex center">
-              {{ practiceData?.taskWords?.review?.length }}
-              <span class="text-base color-reverse-black" v-if="!practiceData?.taskWords?.review?.length"
-                >(暂无到期词)</span
-              >
-            </div>
-            <div class="txt flex center gap-1">
-              <span>{{ $t('review') }}</span>
-              <Tooltip>
-                <IconFluentQuestionCircle20Regular class="mt-.5" width="18" />
-                <template #reference>
-                  <div class="whitespace-pre-wrap">{{ reviewWordTip }}</div>
-                </template>
-              </Tooltip>
-            </div>
-            <div class="center gap-2 mt-1 text-sm" v-if="!isSaveData && dueReviewCount === 0">
-              <span>加入随机复习</span>
-              <Switch :model-value="settingStore.autoAddRandomReviewWhenNoDue" @change="toggleAutoAddRandomReview" />
-            </div>
-          </div>
-        </div>
-        <div class="flex items-end mt-4 gap-4 btn-no-margin">
-          <OptionButton
-            :class="settingStore.wordPracticeMode !== WordPracticeMode.Free ? 'flex-1 orange-btn' : 'primary-btn'"
-          >
+                <BaseButton
+                  class="w-full"
+                  v-if="settingStore.wordPracticeMode !== WordPracticeMode.Review"
+                  :disabled="!practiceData?.taskWords?.review?.length"
+                  @click="startPractice(WordPracticeMode.Review, true)"
+                >
+                  {{ $t('review') }}
+                </BaseButton>
+                <BaseButton
+                  class="w-full"
+                  v-if="settingStore.wordPracticeMode !== WordPracticeMode.Shuffle"
+                  :disabled="store.sdict.lastLearnIndex < 10 && !store.sdict.complete"
+                  @click="startPractice(WordPracticeMode.Shuffle, true)"
+                >
+                  {{ $t('random_review') }}
+                </BaseButton>
+                <BaseButton
+                  class="w-full"
+                  v-if="settingStore.wordPracticeMode !== WordPracticeMode.ReviewWordsTest"
+                  :disabled="store.sdict.lastLearnIndex < 10 && !store.sdict.complete"
+                  @click="startPractice(WordPracticeMode.ReviewWordsTest, true)"
+                >
+                  {{ $t('words') }}{{ $t('test') }}
+                </BaseButton>
+                <BaseButton
+                  class="w-full"
+                  v-if="settingStore.wordPracticeMode !== WordPracticeMode.ShuffleWordsTest"
+                  :disabled="store.sdict.lastLearnIndex < 10 && !store.sdict.complete"
+                  @click="startPractice(WordPracticeMode.ShuffleWordsTest, true)"
+                >
+                  {{ $t('random_words_test') }}
+                </BaseButton>
+              </template>
+            </OptionButton>
+
             <BaseButton
+              class="flex-1"
+              :type="settingStore.wordPracticeMode === WordPracticeMode.Free ? 'primary' : 'info'"
               size="large"
-              :type="settingStore.wordPracticeMode !== WordPracticeMode.Free ? 'orange' : 'primary'"
-              :disabled="!store.sdict.id"
               :loading="loading"
-              @click="systemPractice"
+              @click="freePractice()"
             >
               <div class="flex items-center gap-2">
-                <span class="line-height-[2]">{{ systemPracticeText }}</span>
-                <IconFluentArrowCircleRight16Regular class="text-xl" />
+                <span class="line-height-[2]">
+                  {{
+                    settingStore.wordPracticeMode === WordPracticeMode.Free && isSaveData
+                      ? $t('continue_free_practice')
+                      : $t('free_practice')
+                  }}
+                </span>
+                <IconStreamlineColorPenDrawFlat class="text-xl" />
               </div>
             </BaseButton>
-            <template #options>
-              <BaseButton
-                class="w-full"
-                v-if="
-                  settingStore.wordPracticeMode !== WordPracticeMode.System &&
-                  settingStore.wordPracticeMode !== WordPracticeMode.Free
-                "
-                @click="startPractice(WordPracticeMode.System, true)"
-              >
-                {{ $t('smart_learning') }}
-              </BaseButton>
-
-              <BaseButton
-                class="w-full"
-                v-if="settingStore.wordPracticeMode !== WordPracticeMode.Review"
-                :disabled="!practiceData?.taskWords?.review?.length"
-                @click="startPractice(WordPracticeMode.Review, true)"
-              >
-                {{ $t('review') }}
-              </BaseButton>
-              <BaseButton
-                class="w-full"
-                v-if="settingStore.wordPracticeMode !== WordPracticeMode.Shuffle"
-                :disabled="store.sdict.lastLearnIndex < 10 && !store.sdict.complete"
-                @click="startPractice(WordPracticeMode.Shuffle, true)"
-              >
-                {{ $t('random_review') }}
-              </BaseButton>
-              <BaseButton
-                class="w-full"
-                v-if="settingStore.wordPracticeMode !== WordPracticeMode.ReviewWordsTest"
-                :disabled="store.sdict.lastLearnIndex < 10 && !store.sdict.complete"
-                @click="startPractice(WordPracticeMode.ReviewWordsTest, true)"
-              >
-                {{ $t('words') }}{{ $t('test') }}
-              </BaseButton>
-              <BaseButton
-                class="w-full"
-                v-if="settingStore.wordPracticeMode !== WordPracticeMode.ShuffleWordsTest"
-                :disabled="store.sdict.lastLearnIndex < 10 && !store.sdict.complete"
-                @click="startPractice(WordPracticeMode.ShuffleWordsTest, true)"
-              >
-                {{ $t('random_words_test') }}
-              </BaseButton>
-            </template>
-          </OptionButton>
-
-          <BaseButton
-            :class="settingStore.wordPracticeMode === WordPracticeMode.Free ? 'flex-1' : ''"
-            :type="settingStore.wordPracticeMode === WordPracticeMode.Free ? 'orange' : 'primary'"
-            size="large"
-            :loading="loading"
-            @click="freePractice()"
-          >
-            <div class="flex items-center gap-2">
-              <span class="line-height-[2]">
-                {{
-                  settingStore.wordPracticeMode === WordPracticeMode.Free && isSaveData
-                    ? $t('continue_free_practice')
-                    : $t('free_practice')
-                }}
-              </span>
-              <IconStreamlineColorPenDrawFlat class="text-xl" />
-            </div>
-          </BaseButton>
-        </div>
+          </div>
+        </section>
       </div>
     </div>
 
-    <div class="card flex flex-col md:flex-row gap-4 xl:gap-20 p-4 md:p-6">
-      <div class="flex-1 flex flex-col gap-3 min-w-0">
-        <div class="title">统计</div>
-        <div class="flex gap-3 items-center w-full">
+    <div class="card stats-card">
+      <div class="stats-left">
+        <div class="section-head">
+          <div class="title">统计</div>
+        </div>
+        <div class="stats-grid">
           <div class="stat2">
+            <div class="stat-icon blue"><IconFluentClock20Regular /></div>
             <div class="num">{{ todayTotalSpend }}</div>
             <div class="txt">{{ $t('today_study_time') }}</div>
           </div>
           <div class="stat2">
+            <div class="stat-icon green"><IconFluentTarget20Regular /></div>
             <div class="num">{{ totalDay }}</div>
             <div class="txt">{{ $t('total_study_days') }}</div>
           </div>
           <div class="stat2">
+            <div class="stat-icon amber"><IconFluentSparkle20Regular /></div>
             <div class="num">{{ totalSpend }}</div>
             <div class="txt">{{ $t('total_study_time') }}</div>
           </div>
         </div>
       </div>
-      <div class="shrink-0 flex items-center">
+      <div class="calendar-wrap">
         <Calendar
           :highlighted-dates="calendarHighlightDates"
           @select-date="onSelectCalendarDate"
@@ -797,18 +823,19 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <div class="card flex flex-col">
-      <div class="flex justify-between">
+    <div class="card">
+      <div class="section-head">
         <div class="title">{{ $t('my_dictionaries') }}</div>
-        <div class="flex gap-4 items-center">
+        <div class="section-actions">
           <PopConfirm title="确认删除所有选中词典？" @confirm="handleBatchDel" v-if="selectIds.length">
             <BaseIcon class="del" :title="$t('delete')">
               <DeleteIcon />
             </BaseIcon>
           </PopConfirm>
 
-          <div
-            class="color-link cursor-pointer"
+          <button
+            type="button"
+            class="text-link"
             v-if="store.word.bookList.length > 3"
             @click="
               () => {
@@ -818,13 +845,13 @@ onUnmounted(() => {
             "
           >
             {{ isManageDict ? $t('cancel') : $t('manage_dict') }}
-          </div>
-          <div class="color-link cursor-pointer" @click="nav('/dict', { isAdd: true })">
+          </button>
+          <button type="button" class="text-link" @click="nav('/dict', { isAdd: true })">
             {{ $t('create_personal_dict') }}
-          </div>
+          </button>
         </div>
       </div>
-      <div class="flex gap-4 flex-wrap mt-4">
+      <div class="book-grid mt-4">
         <Book
           :is-add="false"
           quantifier="词"
@@ -833,26 +860,28 @@ onUnmounted(() => {
           @check="() => toggleSelect(item)"
           :show-checkbox="isManageDict && j >= 3"
           v-for="(item, j) in store.word.bookList"
+          :key="item.id"
           @click="goDictDetail(item)"
         />
         <Book :is-add="true" @click="router.push('/dict-list')" />
       </div>
     </div>
 
-    <div class="card flex flex-col overflow-hidden" v-loading="isFetching">
-      <div class="flex justify-between">
+    <div class="card" v-loading="isFetching">
+      <div class="section-head">
         <div class="title">{{ $t('recommend') }}</div>
-        <div class="flex gap-4 items-center">
-          <div class="color-link cursor-pointer" @click="router.push('/dict-list')">{{ $t('more') }}</div>
+        <div class="section-actions">
+          <button type="button" class="text-link" @click="router.push('/dict-list')">{{ $t('more') }}</button>
         </div>
       </div>
 
-      <div class="flex gap-4 flex-wrap mt-4 min-h-50">
+      <div class="book-grid mt-4">
         <Book
           :is-add="false"
           quantifier="词"
           :item="item as any"
           v-for="(item, j) in recommendDictList"
+          :key="item.id"
           @click="goDictDetail(item as any)"
         />
       </div>
@@ -908,26 +937,451 @@ onUnmounted(() => {
 </template>
 
 <style scoped lang="scss">
-.stat {
-  @apply w-49% box-border flex flex-col items-center justify-center rounded-xl p-2 bg-[var(--bg-history)];
-  border: 1px solid gainsboro;
+.home-hero {
+  padding: 0;
+  overflow: hidden;
+}
 
-  .num {
-    @apply color-[#409eff] text-4xl font-bold;
-  }
+.hero-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 1.25rem;
+  padding: 1.25rem;
+}
 
-  .txt {
-    @apply color-gray-500;
+.current-dict {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0.25rem;
+  padding: 0.35rem 0.25rem;
+  min-width: 0;
+}
+
+.dict-thumb {
+  width: 3.75rem;
+  aspect-ratio: 5 / 7;
+  border-radius: 0.8rem;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 2px solid var(--color-line);
+  border-bottom-width: 4px;
+  background: var(--bg-book);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
   }
 }
 
-.stat2 {
-  @extend .stat;
-  @apply py-4 flex-1;
-  width: unset;
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+  font-size: 0.7rem;
+  font-weight: 800;
+  margin-bottom: 0.35rem;
+}
+
+.dict-title {
+  display: block;
+  max-width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 2.2vw, 1.65rem);
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--color-main-text);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+
+  &:hover {
+    color: var(--color-accent-strong);
+  }
+}
+
+.empty-dict {
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+  border-radius: 1.1rem;
+  background: var(--bg-card-secend);
+  border: 2px dashed var(--color-line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.85rem;
+}
+
+.empty-dict-icon {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: 1.4rem;
+}
+
+.task-panel {
+  background: var(--bg-card-secend);
+  border: 2px solid var(--color-line);
+  border-bottom-width: 4px;
+  border-radius: 1.1rem;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-width: 0;
+
+  &.is-disabled {
+    .task-stats,
+    .task-actions {
+      opacity: 0.55;
+    }
+  }
+}
+
+.task-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.task-title {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--color-main-text);
+}
+
+.task-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.task-stat {
+  background: var(--color-card-bg);
+  border: 2px solid var(--color-line);
+  border-bottom-width: 4px;
+  border-radius: 1rem;
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 6rem;
+  text-align: center;
+
+  &:nth-child(2) .num {
+    color: var(--color-orange-strong);
+  }
 
   .num {
-    @apply text-2xl break-keep;
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--color-accent-strong);
+    letter-spacing: -0.03em;
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+  }
+
+  .txt {
+    font-size: 0.78rem;
+    color: var(--color-sub-text);
+    font-weight: 600;
+  }
+
+  .num-hint {
+    font-size: 0.68rem;
+    font-weight: 400;
+    color: var(--color-sub-text);
+  }
+}
+
+.review-switch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--color-sub-text);
+}
+
+.task-actions {
+  display: flex;
+  gap: 0.55rem;
+  margin-top: auto;
+  align-items: stretch;
+
+  :deep(.option-button) {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.section-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.text-link {
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: var(--color-accent-strong);
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 800;
+  transition: opacity 0.15s ease;
+
+  &:hover {
+    opacity: 0.75;
+  }
+}
+
+.stats-card {
+  display: flex;
+  flex-direction: row;
+  gap: 1.5rem;
+}
+
+.stats-left {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.stat2 {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.9rem;
+  border-radius: 1rem;
+  background: var(--bg-card-secend);
+  border: 2px solid var(--color-line);
+  border-bottom-width: 4px;
+  min-width: 0;
+
+  .num {
+    font-family: var(--font-display);
+    font-size: 1.45rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--color-main-text);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .txt {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--color-sub-text);
+    line-height: 1.35;
+  }
+
+  .stat-icon {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.65rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 0.2rem;
+
+    svg {
+      width: 1.05rem;
+      height: 1.05rem;
+    }
+
+    &.blue {
+      background: var(--color-blue-soft);
+      color: var(--color-blue-strong);
+    }
+
+    &.green {
+      background: var(--color-accent-soft);
+      color: var(--color-accent-strong);
+    }
+
+    &.amber {
+      background: var(--color-yellow-soft);
+      color: var(--color-orange-strong);
+    }
+  }
+}
+
+.calendar-wrap {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding-left: 1.25rem;
+  border-left: 2px solid var(--color-line);
+  min-width: 0;
+}
+
+.book-grid {
+  --book-width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 1.1rem 0.95rem;
+}
+
+@media (max-width: 1024px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stats-card {
+    flex-direction: column;
+  }
+
+  .calendar-wrap {
+    border-left: none;
+    border-top: 1px solid var(--color-line);
+    padding-left: 0;
+    padding-top: 1rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .hero-grid {
+    padding: 1rem;
+    gap: 1rem;
+  }
+
+  .current-dict {
+    padding: 0;
+  }
+
+  .dict-thumb {
+    width: 3.25rem;
+  }
+
+  .task-panel {
+    padding: 0.85rem;
+  }
+
+  .task-stats {
+    gap: 0.55rem;
+  }
+
+  .task-stat {
+    padding: 0.7rem;
+    min-height: 5.4rem;
+
+    .num {
+      font-size: 1.7rem;
+    }
+  }
+
+  .stats-grid {
+    gap: 0.5rem;
+  }
+
+  .stat2 {
+    padding: 0.7rem;
+
+    .num {
+      font-size: 1.2rem;
+    }
+
+    .txt {
+      font-size: 0.7rem;
+    }
+
+    .stat-icon {
+      width: 1.6rem;
+      height: 1.6rem;
+    }
+  }
+
+  .calendar-wrap {
+    width: 100%;
+  }
+
+  .book-grid {
+    grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr));
+    gap: 0.85rem 0.65rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .task-actions {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 480px) {
+  .task-actions {
+    gap: 0.45rem;
+  }
+
+  .stats-grid {
+    gap: 0.4rem;
+  }
+
+  .stat2 {
+    padding: 0.6rem 0.5rem;
+
+    .num {
+      font-size: 1.05rem;
+    }
+
+    .txt {
+      font-size: 0.66rem;
+    }
+  }
+
+  .book-grid {
+    grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr));
+    gap: 0.75rem 0.5rem;
   }
 }
 </style>

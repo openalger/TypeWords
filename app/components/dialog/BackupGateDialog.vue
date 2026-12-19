@@ -27,7 +27,7 @@ async function onBackup() {
 
 <template>
   <Dialog v-model="model" title="数据备份">
-    <div class="flex flex-col gap-3 p-4 w-100">
+    <div class="flex flex-col gap-3 p-4 w-full max-w-100">
       <div>
         进行下一步操作前，请先点击<span class="text-red font-bold"> 数据备份 </span
         >按钮备份当前数据，避免误操作导致数据无法恢复

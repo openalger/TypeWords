@@ -45,11 +45,11 @@ function change($event) {
     position: relative;
     width: 16px;
     height: 16px;
-    border: 1px solid #dcdfe6;
-    border-radius: 2px;
-    background-color: #fff;
+    border: 2px solid var(--color-input-border);
+    border-radius: 0.45rem;
+    background-color: var(--color-input-bg);
     margin-right: 8px;
-    transition: all 0.3s;
+    transition: all 0.15s;
 
     .checkbox-inner {
       position: absolute;
@@ -57,11 +57,16 @@ function change($event) {
       left: 3px;
       width: 10px;
       height: 10px;
-      background-color: #409eff;
+      background-color: #163500;
       opacity: 0;
-      transition: opacity 0.3s;
-      border-radius: 1px;
+      transition: opacity 0.15s;
+      border-radius: 0.2rem;
     }
+  }
+
+  input:checked + .checkbox-box {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
   }
 
   input:checked + .checkbox-box .checkbox-inner {
@@ -69,7 +74,7 @@ function change($event) {
   }
 
   &:hover .checkbox-box {
-    border-color: #409eff;
+    border-color: var(--color-accent);
   }
 
   .checkbox-label {

@@ -87,7 +87,7 @@ async function transfer() {
     :confirmButtonText="$t('migrate_data')"
     :title="$t('migrate_data')"
   >
-    <div class="px-4 flex-col center w-100">
+    <div class="px-4 flex-col center w-full max-w-100">
       <h2 class="text-align-center text-2xl">
         {{ $t('migrate_new_domain') }} <span class="color-blue">{{ Origin }}</span>
       </h2>

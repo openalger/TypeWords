@@ -205,7 +205,7 @@ watch(
 
 <template>
   <Dialog v-model="model" :title="wordPracticeMode + '设置'" :footer="true" :padding="true" :onConfirm="confirm">
-    <div class="w-120 color-main">
+    <div class="w-full max-w-120 color-main">
       <div class="center items-end mb-4">
         从<span class="font-bold mx-2">{{ store.sdict.name }}</span
         >的 <span class="font-bold mx-2">[{{ startNo }} - {{ endNo }}]</span>中<span>{{ wordPracticeMode }}</span>

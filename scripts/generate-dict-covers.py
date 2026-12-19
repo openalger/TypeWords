@@ -23,29 +23,29 @@ VIEW_W = 300
 VIEW_H = 420
 FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif"
 
-# (start, middle, end, accent) — deep enough for white text contrast.
+# (start, middle, end, accent) — bright, friendly flat covers inspired by vocabulary apps.
 CATEGORY_PALETTES: dict[str, list[tuple[str, str, str, str]]] = {
     "中国考试": [
-        ("#450A0A", "#991B1B", "#EA580C", "#FDE68A"),
-        ("#431407", "#9A3412", "#F59E0B", "#FFEDD5"),
-        ("#4C0519", "#9F1239", "#FB7185", "#FFE4E6"),
-        ("#3B0764", "#6D28D9", "#C084FC", "#F3E8FF"),
+        ("#FF7A59", "#F26445", "#FFB84D", "#FFF4D6"),
+        ("#F2545B", "#DD3E47", "#FF9F43", "#FFF0E6"),
+        ("#F45B7A", "#DE4566", "#FFA45B", "#FFF0F2"),
+        ("#FFB020", "#F09A00", "#FFD166", "#FFF8E1"),
     ],
     "国际考试": [
-        ("#172554", "#1E40AF", "#60A5FA", "#DBEAFE"),
-        ("#1E1B4B", "#3730A3", "#818CF8", "#E0E7FF"),
-        ("#2E1065", "#5B21B6", "#A78BFA", "#EDE9FE"),
-        ("#083344", "#0E7490", "#22D3EE", "#CFFAFE"),
+        ("#1CB0F6", "#0E9ADF", "#38BDF8", "#E0F7FF"),
+        ("#0EA5E9", "#0284C7", "#22D3EE", "#E0F7FF"),
+        ("#14B8A6", "#0D9488", "#5EEAD4", "#D9FBF5"),
+        ("#38BDF8", "#0EA5E9", "#7DD3FC", "#E0F2FE"),
     ],
     "青少年英语": [
-        ("#022C22", "#065F46", "#34D399", "#D1FAE5"),
-        ("#042F2E", "#0F766E", "#2DD4BF", "#CCFBF1"),
-        ("#082F49", "#075985", "#38BDF8", "#E0F2FE"),
-        ("#1A2E05", "#3F6212", "#A3E635", "#ECFCCB"),
+        ("#58CC02", "#46A302", "#8FE05C", "#EDFBE0"),
+        ("#22C55E", "#16A34A", "#86EFAC", "#E8FBF0"),
+        ("#2F9E44", "#237A34", "#69DB7C", "#DCFCE7"),
+        ("#84CC16", "#65A30D", "#BEF264", "#F3FBE3"),
     ],
     "代码练习": [
-        ("#020617", "#0F172A", "#0E7490", "#22D3EE"),
-        ("#0B1120", "#1E293B", "#334155", "#A3E635"),
+        ("#1F2A24", "#16201B", "#2F8F00", "#C7F284"),
+        ("#24332B", "#18231D", "#0F766E", "#99F6E4"),
     ],
 }
 
@@ -96,7 +96,7 @@ SPECIAL_COVERS = [
         "tag": "内置",
         "count": "COLLECT",
         "icon": "bookmark",
-        "palette": ("#172554", "#3730A3", "#6366F1", "#DBEAFE"),
+        "palette": ("#1CB0F6", "#0E9ADF", "#38BDF8", "#E0F7FF"),
     },
     {
         "file": "system-wrong.svg",
@@ -104,7 +104,7 @@ SPECIAL_COVERS = [
         "tag": "内置",
         "count": "REVIEW",
         "icon": "review",
-        "palette": ("#4C0519", "#9F1239", "#F43F5E", "#FFE4E6"),
+        "palette": ("#FF4B4B", "#E53535", "#FF8A5B", "#FFE8E8"),
     },
     {
         "file": "system-known.svg",
@@ -112,7 +112,7 @@ SPECIAL_COVERS = [
         "tag": "内置",
         "count": "MASTERED",
         "icon": "check",
-        "palette": ("#022C22", "#047857", "#10B981", "#D1FAE5"),
+        "palette": ("#58CC02", "#46A302", "#8FE05C", "#EAF8DE"),
     },
     {
         "file": "system-article-collect.svg",
@@ -120,7 +120,7 @@ SPECIAL_COVERS = [
         "tag": "内置",
         "count": "ARTICLES",
         "icon": "bookmark",
-        "palette": ("#431407", "#9A3412", "#F59E0B", "#FFEDD5"),
+        "palette": ("#FFC800", "#F0B400", "#FFE066", "#FFF5D6"),
     },
     {
         "file": "custom.svg",
@@ -128,7 +128,7 @@ SPECIAL_COVERS = [
         "tag": "个人",
         "count": "CUSTOM",
         "icon": "custom",
-        "palette": ("#1E1B4B", "#5B21B6", "#8B5CF6", "#EDE9FE"),
+        "palette": ("#14B8A6", "#0D9488", "#5EEAD4", "#CCFBF1"),
     },
     {
         "file": "default.svg",
@@ -136,7 +136,7 @@ SPECIAL_COVERS = [
         "tag": "词库",
         "count": "WORD LIST",
         "icon": "bookmark",
-        "palette": ("#0B1120", "#1E293B", "#0E7490", "#22D3EE"),
+        "palette": ("#2F8F00", "#267A00", "#58CC02", "#EAF8DE"),
     },
 ]
 
@@ -250,48 +250,35 @@ def background_motif(category: str, accent: str, seed: int) -> str:
     a = accent
     if category == "国际考试":
         return f"""
-  <g transform="translate(228 300)" opacity="0.13">
-    <circle r="118" fill="none" stroke="{a}" stroke-width="2"/>
-    <ellipse rx="118" ry="48" fill="none" stroke="{a}" stroke-width="2"/>
-    <ellipse rx="48" ry="118" fill="none" stroke="{a}" stroke-width="2"/>
-    <path d="M110 300h236M228 182v236" stroke="{a}" stroke-width="2"/>
+  <g transform="translate(230 300)" fill="none" stroke="{a}" stroke-width="7" opacity="0.5">
+    <circle r="88"/>
+    <ellipse rx="88" ry="34"/>
+    <ellipse rx="34" ry="88"/>
   </g>"""
     if category == "青少年英语":
-        stars = [
-            (236, 300, 26),
-            (64, 340, 16),
-            (270, 380, 12),
-            (44, 150, 10),
-        ]
+        stars = [(232, 286, 30), (62, 330, 18), (262, 368, 14), (48, 150, 12)]
         out = []
         for i, (cx, cy, r) in enumerate(stars):
             rot = (seed + i * 37) % 45
             out.append(
-                f'<path d="M0 -{r} L{r * 0.28:.1f} -{r * 0.28:.1f} L{r} 0 L{r * 0.28:.1f} {r * 0.28:.1f} L0 {r} '
-                f'L-{r * 0.28:.1f} {r * 0.28:.1f} L-{r} 0 L-{r * 0.28:.1f} -{r * 0.28:.1f} Z" '
-                f'transform="translate({cx} {cy}) rotate({rot})" fill="{a}" opacity="0.14"/>'
+                f'<path d="M0 -{r} L{r * 0.3:.1f} -{r * 0.3:.1f} L{r} 0 L{r * 0.3:.1f} {r * 0.3:.1f} L0 {r} '
+                f'L-{r * 0.3:.1f} {r * 0.3:.1f} L-{r} 0 L-{r * 0.3:.1f} -{r * 0.3:.1f} Z" '
+                f'transform="translate({cx} {cy}) rotate({rot})" fill="{a}" opacity="0.55"/>'
             )
         return "\n  " + "\n  ".join(out)
     if category == "代码练习":
         return f"""
-  <g opacity="0.10" fill="none" stroke="{a}" stroke-width="2">
-    <path d="M-20 120h340M-20 200h340M-20 280h340M-20 360h340"/>
-    <path d="M60 -20v460M140 -20v460M220 -20v460"/>
-  </g>
-  <text x="282" y="392" text-anchor="end" font-family="{FONT}" font-size="132" font-weight="800" fill="{a}" opacity="0.10">&lt;/&gt;</text>"""
+  <text x="280" y="356" text-anchor="end" font-family="{FONT}" font-size="120" font-weight="800" fill="{a}" opacity="0.7">&lt;/&gt;</text>"""
     if category == "个人":
         return f"""
-  <g opacity="0.13" fill="none" stroke="{a}">
-    <circle cx="236" cy="292" r="102" stroke-width="2"/>
-    <circle cx="236" cy="292" r="72" stroke-width="1.5" stroke-dasharray="5 9"/>
-    <path d="M20 350 140 200l140 150" stroke-width="2" stroke-linecap="round"/>
+  <g opacity="0.45" fill="none" stroke="{a}" stroke-width="8">
+    <circle cx="236" cy="292" r="84"/>
+    <circle cx="236" cy="292" r="48" stroke-dasharray="4 14" stroke-linecap="round"/>
   </g>"""
-    # 中国考试: certificate / seal rings
     return f"""
-  <g opacity="0.14" fill="none" stroke="{a}">
-    <circle cx="242" cy="286" r="108" stroke-width="2"/>
-    <circle cx="242" cy="286" r="78" stroke-width="1.5" stroke-dasharray="4 8"/>
-    <path d="M160 360h164M160 376h110" stroke-width="2" stroke-linecap="round"/>
+  <g opacity="0.5" fill="none" stroke="{a}" stroke-width="8" stroke-linecap="round">
+    <circle cx="238" cy="286" r="82"/>
+    <circle cx="238" cy="286" r="54" stroke-dasharray="4 14"/>
   </g>"""
 
 
@@ -317,63 +304,50 @@ def build_svg(
     block_height = line_height * len(lines)
     center_y = 210
     first_baseline = center_y - block_height / 2 + size * 0.86
-    text_lines = []
-    for i, line in enumerate(lines):
-        y = first_baseline + i * line_height
-        text_lines.append(
-            f'<text x="30" y="{y:.1f}" font-family="{FONT}" font-size="{size}" font-weight="800" '
-            f'fill="#FFFFFF" letter-spacing="-0.5">{escape(line)}</text>'
-        )
 
-    # Unique decorative circle placement.
-    cx = 220 + (seed % 50)
-    cy = 60 + ((seed >> 4) % 40)
-    radius = 96 + ((seed >> 8) % 34)
+    def luminance(hex_color: str) -> float:
+        h = hex_color.lstrip("#")
+        if len(h) != 6:
+            return 0.0
+        r, g, b = (int(h[i : i + 2], 16) for i in (0, 2, 4))
+        return 0.299 * r + 0.587 * g + 0.114 * b
+
+    text_color = "#1F2A24" if luminance(start) >= 115 else "#FFFFFF"
     icon = icon_override or CATEGORY_ICONS.get(category, CATEGORY_ICONS["中国考试"])
     tag_text = escape(tag[:10])
     pill_width = min(150, 34 + text_width(tag, 17))
     count_text = count_override or (f"{length:,} WORDS" if isinstance(length, int) and length else "WORD LIST")
 
+    text_lines = []
+    for i, line in enumerate(lines):
+        y = first_baseline + i * line_height
+        text_lines.append(
+            f'<text x="32" y="{y:.1f}" font-family="{FONT}" font-size="{size}" font-weight="800" '
+            f'fill="{text_color}" letter-spacing="-0.5">{escape(line)}</text>'
+        )
+
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {VIEW_W} {VIEW_H}" role="img" aria-label="{escape(name)} dictionary cover">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="{start}"/>
-      <stop offset="0.55" stop-color="{middle}"/>
-      <stop offset="1" stop-color="{end}"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="0.82" cy="0.12" r="0.85">
-      <stop offset="0" stop-color="{accent}" stop-opacity="0.34"/>
-      <stop offset="0.55" stop-color="{accent}" stop-opacity="0.06"/>
-      <stop offset="1" stop-color="{accent}" stop-opacity="0"/>
-    </radialGradient>
-    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
-      <circle cx="2" cy="2" r="1.1" fill="#FFFFFF" opacity="0.10"/>
-    </pattern>
-  </defs>
-  <rect width="{VIEW_W}" height="{VIEW_H}" fill="url(#bg)"/>
-  <rect width="{VIEW_W}" height="{VIEW_H}" fill="url(#glow)"/>
-  <circle cx="{cx}" cy="{cy}" r="{radius}" fill="{accent}" opacity="0.10"/>
-  <circle cx="{cx}" cy="{cy}" r="{radius - 22}" fill="none" stroke="{accent}" stroke-width="1.5" opacity="0.22"/>
+  <rect width="{VIEW_W}" height="{VIEW_H}" fill="{start}"/>
+  <rect x="0" y="0" width="14" height="{VIEW_H}" fill="{middle}"/>
+  <path d="M14 318 Q150 268 300 318 V420 H14 Z" fill="{end}"/>
+  <circle cx="238" cy="92" r="70" fill="{accent}" opacity="0.55"/>
   {background_motif(category, accent, seed)}
-  <rect width="{VIEW_W}" height="{VIEW_H}" fill="url(#dots)" opacity="0.55"/>
-  <rect x="0" y="0" width="6" height="{VIEW_H}" fill="{accent}" opacity="0.85"/>
 
   <g>
-    <rect x="30" y="28" width="{pill_width:.1f}" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.16" stroke="#FFFFFF" stroke-opacity="0.28"/>
-    <text x="46" y="50" font-family="{FONT}" font-size="17" font-weight="600" fill="#FFFFFF">{tag_text}</text>
+    <rect x="32" y="28" width="{pill_width:.1f}" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.72"/>
+    <text x="48" y="50" font-family="{FONT}" font-size="17" font-weight="700" fill="{text_color}">{tag_text}</text>
   </g>
-  <g transform="translate(258 48)">
-    <circle r="27" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.25"/>
-    <g transform="translate(-12 -12) scale(1)" color="{accent}">{icon}</g>
+  <g transform="translate(252 48)">
+    <rect x="-25" y="-25" width="50" height="50" rx="15" fill="#FFFFFF" fill-opacity="0.92"/>
+    <g transform="translate(-12 -12) scale(1)" color="{start}">{icon}</g>
   </g>
 
   <g>
     {"".join(text_lines)}
   </g>
 
-  <line x1="30" y1="352" x2="270" y2="352" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1"/>
-  <text x="30" y="384" font-family="{FONT}" font-size="13" font-weight="700" letter-spacing="2.4" fill="#FFFFFF" fill-opacity="0.82">TYPE WORDS</text>
-  <text x="270" y="384" text-anchor="end" font-family="{FONT}" font-size="13" font-weight="700" letter-spacing="1.2" fill="#FFFFFF" fill-opacity="0.9">{escape(count_text)}</text>
+  <text x="32" y="392" font-family="{FONT}" font-size="14" font-weight="800" fill="{text_color}">TypeWords</text>
+  <text x="268" y="392" text-anchor="end" font-family="{FONT}" font-size="14" font-weight="800" fill="{text_color}">{escape(count_text)}</text>
 </svg>
 """
 
@@ -391,7 +365,7 @@ def main() -> int:
     items = json.loads(list_path.read_text(encoding="utf-8"))
 
     for item in items:
-        cover = f"/imgs/covers/dicts/{item['id']}.svg"
+        cover = f"/imgs/covers/dicts/{item['id']}.svg?v=2"
         item["cover"] = cover
         svg = build_svg(item)
         (out_dir / f"{item['id']}.svg").write_text(svg, encoding="utf-8")

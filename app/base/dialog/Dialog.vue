@@ -221,7 +221,7 @@ $time: 0.3s;
 
   .modal-mask {
     @apply fixed top-0 left-0 w-full h-full transition-all duration-300;
-    background: rgba(#000, 0.6);
+    background: rgba(18, 24, 20, 0.55);
     animation: fade-in $time;
 
     &.bounce-out {
@@ -231,7 +231,11 @@ $time: 0.3s;
 
   .window {
     animation: bounce-in $time ease-out;
-    @apply shadow-lg rounded-lg;
+    border-radius: 1.25rem;
+    max-width: calc(100vw - 2rem);
+    border: 2px solid var(--color-line);
+    border-bottom-width: 4px;
+    box-shadow: var(--shadow-pop);
 
     &.bounce-out {
       opacity: 0;
@@ -253,14 +257,31 @@ $time: 0.3s;
     background: var(--color-card-bg);
 
     .close {
-      @apply absolute right-1.2rem top-1.2rem z-999;
+      position: absolute;
+      right: 1rem;
+      top: 1rem;
+      z-index: 999;
+      width: 1.5rem;
+      height: 1.5rem;
+      padding: 0.15rem;
+      border-radius: 0.5rem;
+      color: var(--color-sub-text);
+      transition: background 0.15s ease;
+
+      &:hover {
+        background: var(--color-third);
+        color: var(--color-main-text);
+      }
     }
 
     .modal-header {
-      @apply flex justify-between items-center p-5 pb-0 rounded-t-lg;
+      @apply flex justify-between items-center rounded-t-lg;
+      padding: 1.25rem 1.25rem 0;
 
       .title {
-        @apply font-bold text-xl;
+        font-size: 1.1rem;
+        font-weight: 700;
+        letter-spacing: -0.01em;
       }
     }
 
@@ -268,12 +289,38 @@ $time: 0.3s;
       @apply box-border text-main-text font-normal text-base leading-6 w-full flex-1 overflow-hidden flex;
 
       &.padding {
-        @apply p-1 px-5;
+        padding: 0.75rem 1.25rem;
       }
     }
 
     .modal-footer {
-      @apply flex justify-between p-5;
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 1.25rem;
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .modal-root {
+    .window {
+      max-width: calc(100vw - 1.25rem);
+    }
+
+    .modal {
+      .modal-header {
+        padding: 1rem 1rem 0;
+      }
+
+      .modal-body.padding {
+        padding: 0.65rem 1rem;
+      }
+
+      .modal-footer {
+        padding: 1rem;
+        flex-wrap: wrap;
+      }
     }
   }
 }
