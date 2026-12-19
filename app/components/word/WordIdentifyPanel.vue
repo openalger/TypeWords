@@ -85,7 +85,7 @@ useEventsByWatch(
 
 const text = $computed(() => {
   if (!completeSelect) {
-    return '请选择 或 直接拼写'
+    return '选择答案，或直接拼写'
   } else {
     if (isCorrect) {
       return '按空格键继续'
@@ -109,59 +109,63 @@ const text = $computed(() => {
     />
   </div>
 
-  <div class="mt-4 flex gap-2 relative w-full center">
-    <Tooltip>
-      <IconFluentQuestionCircle20Regular class="absolute left-0 bottom-0 opacity-50" width="24" />
-      <template #reference>
-        <div class="p-1">
-          <ul class="pl-4 my-0">
-            <li>直接拼写：直接输入单词；开始输入后，该词会自动标记为 <span class="font-bold">“不认识”</span></li>
-            <li>
-              快速标记：{{
-                `${$t('shortcut')}(${settingStore.shortcutKeyMap[ShortcutKey.KnowWord]}/${settingStore.shortcutKeyMap[ShortcutKey.UnknownWord]}/${settingStore.shortcutKeyMap[ShortcutKey.MasteredWord]})`
-              }}
-              分别标记为“我认识 / 不认识 / 已掌握
-            </li>
-            <li>
-              选择答案：按{{
-                `${$t('shortcut')}(${settingStore.shortcutKeyMap[ShortcutKey.SelfTestingChooseA]}/${settingStore.shortcutKeyMap[ShortcutKey.SelfTestingChooseB]}/${settingStore.shortcutKeyMap[ShortcutKey.SelfTestingChooseC]}/${settingStore.shortcutKeyMap[ShortcutKey.SelfTestingChooseD]})`
-              }}，或点击 A～D
-            </li>
-            <li>批量标记：点击右侧按钮，可一次标记多个单词</li>
-          </ul>
-          <div class="opacity-50 flex items-center">
-            <span>提示：快捷键可在设置中修改</span>
-          </div>
-        </div>
-      </template>
-    </Tooltip>
-
-    <BaseButton
-      :keyboard="`${$t('shortcut')}(${settingStore.shortcutKeyMap[ShortcutKey.KnowWord]})`"
-      size="large"
-      @click="know"
-      >{{ $t('i_know') }}
-    </BaseButton>
-    <BaseButton
-      :keyboard="`${$t('shortcut')}(${settingStore.shortcutKeyMap[ShortcutKey.UnknownWord]})`"
-      size="large"
-      @click="unknown"
-      >{{ $t('i_dont_know') }}
-    </BaseButton>
-    <BaseButton
-      :keyboard="`${$t('shortcut')}(${settingStore.shortcutKeyMap[ShortcutKey.MasteredWord]})`"
-      size="large"
-      @click="mastered"
-      >已掌握
-    </BaseButton>
-
-    <div class="flex gap-2 center absolute! right-0">
-      <Tooltip :title="`${settingStore.showWordQuestion ? '关闭' : '开启'}答案选项`">
-        <Switch type="info" v-model="settingStore.showWordQuestion" />
-      </Tooltip>
-      <BaseButton type="text" keyboard="批量标记" class="" @click="emit('quickMark')">
-        <IconFluentMultiselectRtl20Regular />
+  <div class="identify-actions mt-4 w-full">
+    <div class="identify-buttons">
+      <BaseButton
+        :keyboard="`${$t('shortcut')}(${settingStore.shortcutKeyMap[ShortcutKey.KnowWord]})`"
+        size="large"
+        @click="know"
+        >{{ $t('i_know') }}
       </BaseButton>
+      <BaseButton
+        :keyboard="`${$t('shortcut')}(${settingStore.shortcutKeyMap[ShortcutKey.UnknownWord]})`"
+        size="large"
+        @click="unknown"
+        >{{ $t('i_dont_know') }}
+      </BaseButton>
+      <BaseButton
+        :keyboard="`${$t('shortcut')}(${settingStore.shortcutKeyMap[ShortcutKey.MasteredWord]})`"
+        size="large"
+        @click="mastered"
+        >已掌握
+      </BaseButton>
+    </div>
+
+    <div class="identify-tools">
+      <Tooltip>
+        <IconFluentQuestionCircle20Regular class="identify-help" width="22" />
+        <template #reference>
+          <div class="p-1">
+            <ul class="pl-4 my-0">
+              <li>直接拼写：直接输入单词；开始输入后，该词会自动标记为 <span class="font-bold">“不认识”</span></li>
+              <li>
+                快速标记：{{
+                  `${$t('shortcut')}(${settingStore.shortcutKeyMap[ShortcutKey.KnowWord]}/${settingStore.shortcutKeyMap[ShortcutKey.UnknownWord]}/${settingStore.shortcutKeyMap[ShortcutKey.MasteredWord]})`
+                }}
+                分别标记为“我认识 / 不认识 / 已掌握
+              </li>
+              <li>
+                选择答案：按{{
+                  `${$t('shortcut')}(${settingStore.shortcutKeyMap[ShortcutKey.SelfTestingChooseA]}/${settingStore.shortcutKeyMap[ShortcutKey.SelfTestingChooseB]}/${settingStore.shortcutKeyMap[ShortcutKey.SelfTestingChooseC]}/${settingStore.shortcutKeyMap[ShortcutKey.SelfTestingChooseD]})`
+                }}，或点击 A～D
+              </li>
+              <li>批量标记：点击右侧按钮，可一次标记多个单词</li>
+            </ul>
+            <div class="opacity-50 flex items-center">
+              <span>提示：快捷键可在设置中修改</span>
+            </div>
+          </div>
+        </template>
+      </Tooltip>
+
+      <div class="flex gap-2 center">
+        <Tooltip :title="`${settingStore.showWordQuestion ? '关闭' : '开启'}答案选项`">
+          <Switch type="info" v-model="settingStore.showWordQuestion" />
+        </Tooltip>
+        <BaseButton type="text" keyboard="批量标记" class="" @click="emit('quickMark')">
+          <IconFluentMultiselectRtl20Regular />
+        </BaseButton>
+      </div>
     </div>
   </div>
 
@@ -196,6 +200,70 @@ const text = $computed(() => {
   </template>
 </template>
 <style scoped lang="scss">
+.identify-actions {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+
+.identify-buttons {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.identify-tools {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+}
+
+.identify-help {
+  opacity: 0.5;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .identify-actions {
+    flex-direction: column;
+    gap: 0.55rem;
+    align-items: stretch;
+  }
+
+  .identify-buttons {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.4rem;
+    width: 100%;
+  }
+
+  .identify-buttons :deep(.base-button) {
+    width: 100%;
+    min-width: 0;
+    margin-left: 0 !important;
+    padding: 0 0.25rem;
+    height: 2.75rem;
+    font-size: 0.82rem;
+  }
+
+  .identify-tools {
+    position: static;
+    width: 100%;
+    padding: 0 0.15rem;
+  }
+}
+
 .question {
   @apply rounded-lg px-3 pb-1 -mx-3;
   background: transparent;

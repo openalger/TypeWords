@@ -16,14 +16,10 @@ let toastIdCounter = 0
 const createToastContainer = (): HTMLElement => {
   const container = document.createElement('div')
   container.className = 'toast-container'
-  container.style.cssText = `
-    position: fixed;
-    top: 20px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 9999;
-    pointer-events: none;
-  `
+  if (typeof document !== 'undefined' && document.querySelector('.main-content.is-practice')) {
+    container.classList.add('is-practice')
+  }
+  container.style.setProperty('--toast-offset', '0px')
   return container
 }
 
@@ -32,7 +28,7 @@ const updateToastPositions = () => {
   toastContainers.forEach((toastContainer, index) => {
     const offset = index * 70 // 每个Toast之间的间距，从80px减少到50px
     toastContainer.offset = offset
-    toastContainer.container.style.marginTop = `${offset}px`
+    toastContainer.container.style.setProperty('--toast-offset', `${offset}px`)
   })
 }
 

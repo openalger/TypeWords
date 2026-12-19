@@ -74,6 +74,11 @@ let open = $ref(false)
 }
 
 .options {
+  top: calc(100% + 0.45rem);
+  right: 0;
+  z-index: 40;
+  min-width: 10.5rem;
+  max-width: calc(100vw - 2rem);
   transition:
     opacity 0.15s ease,
     transform 0.15s ease;
@@ -90,6 +95,13 @@ let open = $ref(false)
   :deep(.base-button) {
     margin-left: 0 !important;
     width: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  .options {
+    top: auto;
+    bottom: calc(100% + 0.45rem);
   }
 }
 

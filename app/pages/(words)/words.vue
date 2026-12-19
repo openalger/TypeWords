@@ -215,49 +215,62 @@ async function onvisibilitychange() {
   }
 }
 
+function withTimeout<T>(promise: Promise<T>, ms = 15000): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) => setTimeout(() => reject(new Error('请求超时')), ms)),
+  ])
+}
+
 async function init() {
   document.removeEventListener('visibilitychange', onvisibilitychange)
   document.addEventListener('visibilitychange', onvisibilitychange)
 
-  let studyIndex = store.word.studyIndex
-  if (studyIndex >= 3) {
-    if (!store.sdict.custom && !store.sdict.words.length) {
-      let dictList = await fetch(resourceWrap(DICT_LIST.WORD.ALL)).then(r => r.json())
-      let dict = await _getDictDataByUrl(store.sdict)
-      let r = dictList.find(v => [v.enName, v.id].includes(store.sdict.id))
-      if (r) {
-        store.word.bookList[studyIndex].words = dict.words
-        store.word.bookList[studyIndex].id = r.id
-        store.word.bookList[studyIndex].enName = r.enName
-        store.word.bookList[studyIndex].cover = r.cover
-        store.word.bookList[studyIndex].category = r.category
-        store.word.bookList[studyIndex].tags = r.tags
-        store.word.bookList[studyIndex].url = r.url
-        store.word.bookList[studyIndex].description = r.description
-        store.word.bookList[studyIndex].name = r.name
-      } else {
-        store.word.bookList[studyIndex] = dict
-      }
-      store.word.bookList[studyIndex].length = dict.words.length
-      let s = store.word.bookList[studyIndex]
-      if (s.lastLearnIndex > s.length) {
-        store.word.bookList[studyIndex].lastLearnIndex = s.length
-        store.word.bookList[studyIndex].complete = true
-        await resetCacheData()
+  try {
+    let studyIndex = store.word.studyIndex
+    if (studyIndex >= 3) {
+      if (!store.sdict.custom && !store.sdict.words.length) {
+        let dictList = await withTimeout(fetch(resourceWrap(DICT_LIST.WORD.ALL)).then(r => r.json()))
+        let dict = await withTimeout(_getDictDataByUrl(store.sdict))
+        let r = dictList.find(v => [v.enName, v.id].includes(store.sdict.id))
+        if (r) {
+          store.word.bookList[studyIndex].words = dict.words
+          store.word.bookList[studyIndex].id = r.id
+          store.word.bookList[studyIndex].enName = r.enName
+          store.word.bookList[studyIndex].cover = r.cover
+          store.word.bookList[studyIndex].category = r.category
+          store.word.bookList[studyIndex].tags = r.tags
+          store.word.bookList[studyIndex].url = r.url
+          store.word.bookList[studyIndex].description = r.description
+          store.word.bookList[studyIndex].name = r.name
+        } else {
+          store.word.bookList[studyIndex] = dict
+        }
+        store.word.bookList[studyIndex].length = dict.words.length
+        let s = store.word.bookList[studyIndex]
+        if (s.lastLearnIndex > s.length) {
+          store.word.bookList[studyIndex].lastLearnIndex = s.length
+          store.word.bookList[studyIndex].complete = true
+          await resetCacheData()
+        }
       }
     }
-  }
 
-  if (!practiceData?.taskWords.new.length && store.sdict.words.length) {
-    const d = await loadPracticeCache()
-    if (d) {
-      practiceData = d
-      isSaveData = true
-    } else if (!unsupportedCacheVersion) {
-      refreshStudyTask()
+    if (!practiceData?.taskWords.new.length && store.sdict.words.length) {
+      const d = await loadPracticeCache()
+      if (d) {
+        practiceData = d
+        isSaveData = true
+      } else if (!unsupportedCacheVersion) {
+        refreshStudyTask()
+      }
     }
+  } catch (error) {
+    console.error('[words] init failed', error)
+    Toast.error('词典加载失败，请检查网络后重试')
+  } finally {
+    loading = false
   }
-  loading = false
 }
 
 async function startPractice(practiceMode: WordPracticeMode, resetCache: boolean = false): Promise<void> {
@@ -939,7 +952,7 @@ onUnmounted(() => {
 <style scoped lang="scss">
 .home-hero {
   padding: 0;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .hero-grid {
@@ -1368,10 +1381,12 @@ onUnmounted(() => {
   }
 
   .stat2 {
-    padding: 0.6rem 0.5rem;
+    padding: 0.6rem 0.4rem;
 
     .num {
-      font-size: 1.05rem;
+      font-size: clamp(0.66rem, 2.85vw, 1.05rem);
+      white-space: nowrap;
+      letter-spacing: -0.04em;
     }
 
     .txt {

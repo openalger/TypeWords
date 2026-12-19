@@ -9,9 +9,9 @@
     >
       <div class="message-content">
         <IconFluentCheckmarkCircle20Filled v-if="props.type === 'success'" class="message-icon" />
-        <IconFluentErrorCircle20Filled v-if="props.type === 'warning'" class="message-icon" />
-        <IconFluentErrorCircle20Filled v-if="props.type === 'info'" class="message-icon" />
-        <IconFluentDismissCircle20Filled v-if="props.type === 'error'" class="message-icon" />
+        <IconFluentWarning20Filled v-else-if="props.type === 'warning'" class="message-icon" />
+        <IconFluentInfo20Filled v-else-if="props.type === 'info'" class="message-icon" />
+        <IconFluentDismissCircle20Filled v-else class="message-icon" />
         <span class="message-text">{{ message }}</span>
 
         <button v-if="action" class="message-action" @click="handleAction">{{ action.text }}</button>
@@ -107,105 +107,139 @@ defineExpose({
 
 <style scoped lang="scss">
 .message {
-  border: 1px solid #ebeef5;
-  transition: all 0.3s ease;
   pointer-events: auto;
-  @apply rounded-md py-3 px-5 relative min-w-50 text-base;
+  width: fit-content;
+  max-width: min(460px, calc(100vw - 24px));
+  padding: 0.65rem 0.8rem;
+  border: 2px solid var(--color-line);
+  border-bottom-width: 4px;
+  border-radius: 1rem;
+  background: var(--color-card-bg);
+  color: var(--color-main-text);
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.5;
+  transition: all 0.25s ease;
 
   &.shadow {
-    @apply shadow-xl;
+    box-shadow: var(--shadow-pop);
   }
 
   &.success {
-    background: #f0f9ff;
-    border-color: #67c23a;
-    color: #67c23a;
+    background: var(--color-accent-soft);
+    border-color: var(--color-accent);
+    border-bottom-color: var(--color-accent-2);
+    color: var(--color-accent-strong);
   }
 
   &.warning {
-    background: #fdf6ec;
-    border-color: #e6a23c;
-    color: #e6a23c;
+    background: var(--color-yellow-soft);
+    border-color: var(--color-yellow);
+    border-bottom-color: var(--color-orange);
+    color: var(--color-orange-strong);
   }
 
   &.info {
-    background: #f4f4f5;
-    border-color: #c1c1c1;
-    color: #909399;
+    background: var(--color-card-bg);
+    border-color: var(--color-line);
+    color: var(--color-main-text);
   }
 
   &.error {
-    background: #fef0f0;
-    border-color: #f56c6c;
-    color: #f56c6c;
-  }
-}
-
-// 深色模式支持
-html.dark {
-  .message {
-    background: var(--color-second);
-    border-color: var(--color-item-border);
-    color: var(--color-main-text);
-
-    &.success {
-      background: rgb(42, 50, 40);
-      border-color: #67c23a;
-      color: #67c23a;
-    }
-
-    &.warning {
-      background: rgb(51, 47, 40);
-      border-color: #e6a23c;
-      color: #e6a23c;
-    }
-
-    &.info {
-      background: rgb(44, 45, 48);
-      border-color: #909399;
-      color: #909399;
-    }
-
-    &.error {
-      background: #342a2b;
-      border-color: #f56c6c;
-      color: #f56c6c;
-    }
+    background: var(--color-red-soft);
+    border-color: var(--color-red);
+    border-bottom-color: var(--color-red-strong);
+    color: var(--color-red-strong);
   }
 }
 
 .message-content {
-  @apply flex items-center gap-2;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.message-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  margin-top: 0.08rem;
 }
 
 .message-text {
-  @apply flex-1 lh-none;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .message-action {
-  @apply ml-2 shrink-0 cp text-sm font-medium px-2 py-0.5 rounded color-blue;
-  border: 1px solid currentColor;
-  background: transparent;
-  line-height: 1.4;
-  transition: opacity 0.2s;
+  flex-shrink: 0;
+  align-self: center;
+  margin-left: 0.25rem;
+  padding: 0.3rem 0.65rem;
+  border: 2px solid transparent;
+  border-bottom-width: 3px;
+  border-bottom-color: var(--color-accent-2);
+  border-radius: 0.65rem;
+  background: var(--color-accent);
+  color: #163500;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease;
+
+  &:hover {
+    background: var(--color-accent-2);
+  }
+
+  &:active {
+    transform: translateY(2px);
+    border-bottom-width: 1px;
+  }
 }
 
 .message-close {
-  @apply w-10 flex justify-end cp opacity-70 hover:opacity-100;
+  width: 1.1rem;
+  height: 1.1rem;
+  flex-shrink: 0;
+  align-self: center;
+  cursor: pointer;
+  opacity: 0.65;
+
+  &:hover {
+    opacity: 1;
+  }
 }
 
 .message-fade-enter-active,
 .message-fade-leave-active {
-  transition: all 0.3s ease;
+  transition: all 0.25s ease;
 }
 
 .message-fade-enter-from {
   opacity: 0;
-  transform: translateY(-40px);
+  transform: translateY(-10px) scale(0.97);
 }
 
 .message-fade-leave-to {
   opacity: 0;
-  transform: translateY(-40px);
+  transform: translateY(-10px) scale(0.97);
+}
+
+@media (max-width: 768px) {
+  .message {
+    max-width: calc(100vw - 24px);
+    padding: 0.6rem 0.7rem;
+    border-radius: 0.9rem;
+    font-size: 0.84rem;
+  }
 }
 </style>

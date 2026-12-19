@@ -5,6 +5,23 @@ import { ref } from 'vue'
 import { ENV, PronunciationApi, SoundFileOptions } from '../config/env'
 import { Toast } from '@/base'
 
+let ttsVoiceHintShown = false
+
+export function showTtsVoiceHint(openSettings: () => void) {
+  if (ttsVoiceHintShown) return
+  ttsVoiceHintShown = true
+  const ins = Toast.warning('浏览器暂无可用 TTS 声色，例句可能无声', {
+    duration: 7000,
+    action: {
+      text: '去设置',
+      onClick: () => {
+        ins.close()
+        openSettings()
+      },
+    },
+  })
+}
+
 /**
  * 获取当前浏览器的 OS+浏览器 组合 key，用于 ttsVoiceMap 的索引
  * 返回如 "mac+chrome" / "windows+edge" / "ios+safari" 等固定组合
