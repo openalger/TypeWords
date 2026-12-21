@@ -2,14 +2,37 @@
 import type { NuxtError } from '#app'
 
 const props = defineProps({
-  error: Object as () => NuxtError
+  error: Object as () => NuxtError,
 })
 </script>
 
 <template>
-  <div class="h-screen center flex-col">
+  <main class="error-page">
     <h1>{{ error?.statusCode }}</h1>
-    <h2>{{ error?.message }}</h2>
-    <NuxtLink to="/words">返回首页</NuxtLink>
-  </div>
+    <p>{{ error?.message }}</p>
+    <NuxtLink to="/">返回首页</NuxtLink>
+  </main>
 </template>
+
+<style scoped>
+.error-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: 2rem;
+  box-sizing: border-box;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.error-page p {
+  max-width: 40rem;
+}
+.error-page a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 1rem;
+}
+</style>

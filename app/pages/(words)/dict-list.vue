@@ -57,13 +57,12 @@ const groupedByCategoryAndTag = $computed(() => {
   return data
 })
 
-let showSearchInput = $ref(false)
 let searchKey = $ref('')
 
 const searchList = computed<any[]>(() => {
   if (searchKey) {
     let s = searchKey.toLowerCase()
-    return dict_list.value.filter(item => {
+    return (dict_list.value || []).filter(item => {
       return (
         item.enName.toLowerCase().includes(s) ||
         item.name.toLowerCase().includes(s) ||
@@ -77,7 +76,7 @@ const searchList = computed<any[]>(() => {
 })
 
 watch(dict_list, val => {
-  if (!val.length) return
+  if (!val?.length) return
   let cet4 = val.find(v => v.id === 1)
   if (!cet4) return
   _nextTick(async () => {
@@ -118,13 +117,14 @@ watch(dict_list, val => {
           <div class="page-title">{{ $t('dict_list') }}</div>
         </div>
         <div class="dict-header-right">
-          <div v-if="showSearchInput" class="search-box">
-            <BaseInput clearable placeholder="请输入词典名称/缩写/类别" v-model="searchKey" class="flex-1" autofocus />
-            <BaseButton @click="((showSearchInput = false), (searchKey = ''))">{{ $t('cancel') }}</BaseButton>
-          </div>
-          <BaseIcon v-else :title="$t('search')" @click="showSearchInput = true">
-            <IconFluentSearch24Regular />
-          </BaseIcon>
+          <BaseInput
+            clearable
+            :placeholder="$t('search') + '…'"
+            :aria-label="$t('dict_list') + ' · ' + $t('search')"
+            v-model="searchKey"
+          >
+            <template #preIcon><IconFluentSearch24Regular /></template>
+          </BaseInput>
         </div>
       </div>
       <div class="mt-4" v-if="searchKey">
@@ -140,6 +140,7 @@ watch(dict_list, val => {
       <div class="w-full" v-else>
         <DictGroup
           v-for="item in groupedByCategoryAndTag"
+          :key="item[0]"
           :select-id="store.sdict.id"
           @selectDict="selectDict"
           quantifier="词"
@@ -153,76 +154,39 @@ watch(dict_list, val => {
 
 <style scoped lang="scss">
 .dict-list-page {
-  min-height: 70vh;
+  min-height: 60dvh;
 }
-
 .dict-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 1rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.5rem;
 }
-
 .dict-header-left {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.6rem;
   min-width: 0;
 }
-
 .dict-header-right {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex: 1;
-  max-width: 32rem;
+  flex: 1 1 18rem;
   min-width: 0;
+  max-width: 28rem;
 }
-
-.search-box {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-}
-
-@media (max-width: 768px) {
-  .dict-list-page {
-    padding: 0.85rem;
-    min-height: 60vh;
-    margin-bottom: 1rem;
-  }
-
+@media (max-width: 40rem) {
   .dict-header {
-    flex-direction: column;
     align-items: stretch;
     gap: 0.75rem;
-    margin-bottom: 0.9rem;
   }
-
+  .dict-header-left,
   .dict-header-right {
+    width: 100%;
     max-width: 100%;
-    justify-content: flex-end;
   }
-
-  .dict-header-left {
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-
   .dict-header-left .page-title {
-    font-size: 1.2rem;
-    flex: 1;
-    text-align: center;
-  }
-
-  .dict-header-right .base-icon {
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 0.75rem;
-    background: var(--color-third);
-    border: 1px solid var(--color-line);
+    font-size: 1.35rem;
   }
 }
 </style>

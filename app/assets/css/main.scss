@@ -15,7 +15,34 @@
   --color-scrollbar: #c7d2c2;
 
   --color-sub-gray: #cbd5c6;
-  --aside-width: 15rem;
+  --aside-width: 4.75rem;
+  --content-max-width: 76rem;
+  --page-gutter: clamp(0.75rem, 2.5vw, 2rem);
+  --content-gap: clamp(1rem, 2vw, 1.5rem);
+  --control-height: 2.75rem;
+  --app-header-height: 4.25rem;
+  --app-nav-height: 0rem;
+  --focus-ring: var(--color-accent-strong);
+  --overlay-backdrop: rgba(18, 24, 20, 0.48);
+  --color-accent-ink: #163500;
+  --color-warning-ink: #3d2c00;
+  --radius-control: 0.75rem;
+  --z-dropdown: 1600;
+  --z-sticky: 1000;
+  --z-modal: 2000;
+  --z-toast: 5000;
+  --z-tooltip: 6000;
+
+  --btn-primary: var(--color-accent);
+  --btn-primary-disabled: var(--color-fourth);
+  --btn-primary-hover: color-mix(in srgb, var(--color-accent), white 12%);
+  --btn-primary-shadow: var(--color-accent-2);
+  --btn-info: var(--color-card-bg);
+  --btn-info-hover: var(--color-third);
+  --btn-info-shadow: var(--color-line);
+  --btn-orange: var(--color-yellow);
+  --btn-orange-hover: color-mix(in srgb, var(--color-yellow), white 12%);
+  --btn-orange-shadow: var(--color-yellow-strong);
 
   --article-width: 50vw;
   --article-toolbar-width: 50vw;
@@ -39,10 +66,12 @@
   --color-textarea-bg: #ffffff;
   --color-article: #1f2a24;
 
-  --font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+  --font-family:
+    ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+    sans-serif;
+  --font-display:
+    ui-rounded, 'SF Pro Rounded', 'Nunito', 'Avenir Next', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
     'Microsoft YaHei', sans-serif;
-  --font-display: ui-rounded, 'SF Pro Rounded', 'Nunito', 'Avenir Next', -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    'PingFang SC', 'Microsoft YaHei', sans-serif;
   --word-font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   --en-article-family: Georgia, 'Times New Roman', serif;
   --zh-article-family: 'Songti SC', 'SimSun', 'Noto Serif CJK SC', serif;
@@ -55,7 +84,7 @@
   --color-fifth: #e9f8dd;
 
   --color-card-active: #e9f8dd;
-  --color-sub-text: #6b7a70;
+  --color-sub-text: #5e6d64;
   --color-main-text: #1f2a24;
   --color-select-bg: #58cc02;
 
@@ -214,17 +243,18 @@ html.dark {
   }
 }
 
-
-@media (max-width: 768px) {
+@media (max-width: 64rem) {
   :root {
-    --toolbar-width: 100vw;
-    --panel-width: 100vw;
-    --article-width: 100vw;
-    --article-toolbar-width: 100vw;
-    --space: 0.5rem;
-    --stat-gap: 0.3rem;
-    --article-panel-width: 100vw;
+    --toolbar-width: calc(100vw - 1rem);
+    --panel-width: min(28rem, calc(100vw - 1.5rem));
+    --article-width: 100%;
+    --article-toolbar-width: calc(100vw - 1rem);
+    --article-panel-width: min(28rem, calc(100vw - 1.5rem));
     --word-panel-margin-left: 0;
+    --app-header-height: calc(3.75rem + env(safe-area-inset-top, 0px));
+    --app-nav-height: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+    --space: 0.5rem;
+    --stat-gap: 0.4rem;
   }
 }
 
@@ -240,7 +270,7 @@ html.dark {
   top: 16px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 9999;
+  z-index: var(--z-toast);
   pointer-events: none;
   display: flex;
   justify-content: center;
@@ -249,24 +279,26 @@ html.dark {
   margin-top: var(--toast-offset, 0px);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 64rem) {
   .toast-container {
     top: auto;
-    bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    bottom: calc(var(--app-nav-height) + 0.75rem);
     margin-top: 0;
     margin-bottom: var(--toast-offset, 0px);
   }
 
   .toast-container.is-practice {
-    bottom: calc(7.5rem + env(safe-area-inset-bottom));
+    bottom: auto;
+    top: max(0.75rem, env(safe-area-inset-top, 0px));
   }
 }
 
 .anim {
-  transition: background var(--anim-time),
-  color var(--anim-time),
-  border var(--anim-time),
-  opacity var(--anim-time);
+  transition:
+    background var(--anim-time),
+    color var(--anim-time),
+    border var(--anim-time),
+    opacity var(--anim-time);
 }
 
 .en {
@@ -300,9 +332,51 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+html {
+  scroll-padding-top: calc(var(--app-header-height) + 1rem);
+  scroll-padding-bottom: calc(var(--app-nav-height) + 1rem);
+}
+
 body {
-  min-height: 100vh;
+  min-height: 100dvh;
   line-height: 1.5;
+}
+
+body:has(.modal-root) {
+  overflow: hidden;
+}
+
+:where(button, a, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+:where(button, a, input, textarea, select, [role='button']) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(h1, h2, h3, .page-title) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  font-style: normal;
+}
+
+.card {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 ::selection {
@@ -329,9 +403,10 @@ select {
   }
 }
 
-#app {
-  width: 100vw;
-  min-height: 100vh;
+#app,
+#__nuxt {
+  width: 100%;
+  min-height: 100dvh;
 }
 
 a {
@@ -345,7 +420,7 @@ a {
 }
 
 .black-link {
-  @apply color-reverse-black hover:text-blue-600 transition duration-300 ease-in-out ;
+  @apply color-reverse-black hover:text-blue-600 transition duration-300 ease-in-out;
 }
 
 @supports selector(::-webkit-scrollbar) {
@@ -591,7 +666,6 @@ a {
   }
 }
 
-
 .btn-no-margin {
   .base-button + .base-button {
     margin-left: 0 !important;
@@ -600,7 +674,7 @@ a {
 
 .target-number {
   @apply text-3xl!;
-  color: rgb(176, 116, 211) !important;
+  color: var(--color-accent-strong) !important;
 }
 
 .highlight-word {

@@ -362,8 +362,8 @@ const { data: recommendBookList, isFetching } = useFetch(resourceWrap(DICT_LIST.
   z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
-  gap: 1.25rem;
-  padding: 1.25rem;
+  gap: var(--content-gap);
+  padding: clamp(1rem, 2.5vw, 1.75rem);
 }
 
 .book-preview {
@@ -411,11 +411,11 @@ const { data: recommendBookList, isFetching } = useFetch(resourceWrap(DICT_LIST.
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
-  padding: 1rem;
-  border-radius: 1.1rem;
-  background: var(--bg-card-secend);
-  border: 2px solid var(--color-line);
-  border-bottom-width: 4px;
+  padding: 0 0 0 1.5rem;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  border-left: 1px solid var(--color-line);
   min-width: 0;
 }
 
@@ -437,7 +437,9 @@ const { data: recommendBookList, isFetching } = useFetch(resourceWrap(DICT_LIST.
 .text-link {
   background: transparent;
   border: none;
-  padding: 0;
+  padding: 0.35rem 0.25rem;
+  min-height: 44px;
+  white-space: nowrap;
   cursor: pointer;
   color: var(--color-accent-strong);
   font-family: var(--font-display);
@@ -487,10 +489,9 @@ const { data: recommendBookList, isFetching } = useFetch(resourceWrap(DICT_LIST.
   flex-direction: column;
   gap: 0.2rem;
   padding: 0.8rem;
-  border-radius: 1rem;
-  background: var(--color-card-bg);
-  border: 2px solid var(--color-line);
-  border-bottom-width: 4px;
+  border-radius: 0.9rem;
+  background: var(--bg-card-secend);
+  border: none;
   min-width: 0;
 
   .num {
@@ -514,20 +515,30 @@ const { data: recommendBookList, isFetching } = useFetch(resourceWrap(DICT_LIST.
 .article-actions {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.75rem;
   margin-top: auto;
+  flex-wrap: wrap;
+  > * {
+    flex: 1 1 12rem;
+    min-width: 0;
+  }
 }
 
 .book-grid {
   --book-width: 100%;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
   gap: 1.1rem 0.95rem;
 }
 
 @media (max-width: 1024px) {
   .hero-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .article-task {
+    border-left: none;
+    border-top: 1px solid var(--color-line);
+    padding: 1.25rem 0 0;
   }
 }
 
@@ -542,7 +553,7 @@ const { data: recommendBookList, isFetching } = useFetch(resourceWrap(DICT_LIST.
   }
 
   .article-task {
-    padding: 0.85rem;
+    padding: 1rem 0 0;
   }
 
   .stats-grid {
@@ -564,6 +575,9 @@ const { data: recommendBookList, isFetching } = useFetch(resourceWrap(DICT_LIST.
   .article-actions {
     flex-direction: column;
     align-items: stretch;
+    > * {
+      flex-basis: auto;
+    }
 
     :deep(.base-button) {
       width: 100%;
@@ -571,30 +585,38 @@ const { data: recommendBookList, isFetching } = useFetch(resourceWrap(DICT_LIST.
   }
 
   .book-grid {
-    grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.85rem 0.65rem;
   }
 }
 
 @media (max-width: 480px) {
   .stats-grid {
-    gap: 0.4rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
   }
-
   .stat2 {
-    padding: 0.55rem;
-
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.65rem 0;
     .num {
-      font-size: 0.98rem;
+      order: 1;
+      font-size: 1.05rem;
+      white-space: nowrap;
     }
-
     .txt {
-      font-size: 0.64rem;
+      font-size: 0.85rem;
     }
+  }
+  .book-preview :deep(.book-item) {
+    --book-width: 6.5rem;
+    flex-shrink: 0;
   }
 
   .book-grid {
-    grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem 0.5rem;
   }
 }

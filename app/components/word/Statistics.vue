@@ -98,19 +98,27 @@ const encouragementText = $computed(() => {
 </script>
 
 <template>
-  <Dialog v-model="model" :close-on-click-bg="false" :header="false" :keyboard="false" :show-close="false">
-    <div class="p-8 pr-3 bg-[var(--bg-card-primary)] min-w-130 rounded-2xl">
+  <Dialog
+    v-model="model"
+    :title="$t('daily_task_complete')"
+    footer
+    :close-on-click-bg="false"
+    :header="false"
+    :keyboard="false"
+    :show-close="false"
+  >
+    <div class="practice-summary">
       <!-- Header Section -->
       <div class="text-center relative">
         <div class="text-3xl font-bold mb-2 color-[var(--color-accent-strong)]">
-          <div>🎉 {{ $t('daily_task_complete') }}</div>
+          <div>{{ $t('daily_task_complete') }}</div>
         </div>
         <p class="font-medium text-lg">{{ encouragementText }}</p>
       </div>
 
       <div class="relative">
         <div class="space-y-4" v-opacity="!loading">
-          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div class="summary-stats">
             <div class="item">
               <IconFluentClock20Regular class="color-[var(--color-accent-strong)]" />
               <div class="text-sm mb-1 font-medium">{{ $t('study_duration') }}</div>
@@ -160,12 +168,12 @@ const encouragementText = $computed(() => {
                 <div class="text-center mb-4">
                   <div class="text-xl font-semibold mb-1">{{ $t('weekly_record') }}</div>
                 </div>
-                <div class="flex justify-between gap-4">
+                <div class="summary-week">
                   <div
                     v-for="(item, i) in list"
                     :key="i"
                     class="flex-1 text-center px-2 py-3 rounded-lg"
-                    :class="item ? 'bg-green-500 text-white shadow-lg' : 'bg-white text-gray-700'"
+                    :class="item ? 'week-active' : 'week-idle'"
                   >
                     <div class="font-semibold mb-1">{{ i + 1 }}</div>
                     <div
@@ -189,35 +197,11 @@ const encouragementText = $computed(() => {
                 </div>
               </div>
             </div>
-            <ChannelIcons />
           </div>
-          <!-- Action Buttons -->
-          <div class="summary-actions flex justify-center flex-wrap">
-            <BaseButton
-              :keyboard="settingStore.shortcutKeyMap[ShortcutKey.RepeatChapter]"
-              @click="options(ShortcutKey.RepeatChapter)"
-            >
-              <div class="center gap-2">
-                <IconFluentArrowClockwise20Regular />
-                {{ $t('relearn') }}
-              </div>
-            </BaseButton>
-            <BaseButton
-              :keyboard="settingStore.shortcutKeyMap[ShortcutKey.NextChapter]"
-              @click="options(ShortcutKey.NextChapter)"
-            >
-              <div class="center gap-2">
-                <IconFluentPlay20Regular />
-                {{ studyProgress === 100 ? $t('start_from_beginning') : $t('another_group') }}
-              </div>
-            </BaseButton>
-            <BaseButton @click="$router.back">
-              <div class="center gap-2">
-                <IconFluentHome20Regular />
-                {{ $t('back_to_home') }}
-              </div>
-            </BaseButton>
-          </div>
+          <details class="summary-share">
+            <summary>{{ $t('about_other_channels') }}</summary>
+            <ChannelIcons type="horizontal" />
+          </details>
         </div>
         <div class="h-full w-full center flex-col absolute top-0 left-0 space-y-2" v-if="loading">
           <IconEosIconsLoading class="text-3xl" />
@@ -226,30 +210,114 @@ const encouragementText = $computed(() => {
         </div>
       </div>
     </div>
+    <template #footer>
+      <div class="summary-actions">
+        <BaseButton
+          :disabled="loading"
+          :keyboard="settingStore.shortcutKeyMap[ShortcutKey.RepeatChapter]"
+          type="info"
+          @click="options(ShortcutKey.RepeatChapter)"
+        >
+          <div class="center gap-2"><IconFluentArrowClockwise20Regular />{{ $t('relearn') }}</div>
+        </BaseButton>
+        <BaseButton
+          :disabled="loading"
+          :keyboard="settingStore.shortcutKeyMap[ShortcutKey.NextChapter]"
+          @click="options(ShortcutKey.NextChapter)"
+        >
+          <div class="center gap-2">
+            <IconFluentPlay20Regular />{{ studyProgress === 100 ? $t('restart_practice') : $t('another_group') }}
+          </div>
+        </BaseButton>
+        <BaseButton :disabled="loading" type="info" @click="$router.push('/')">
+          <div class="center gap-2"><IconFluentHome20Regular />{{ $t('back_to_home') }}</div>
+        </BaseButton>
+      </div>
+    </template>
   </Dialog>
 </template>
 <style scoped lang="scss">
-@media (max-width: 768px) {
+.practice-summary {
+  width: 44rem;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: clamp(1rem, 3vw, 2rem);
+  overflow-wrap: anywhere;
+
+  > .text-center .text-3xl {
+    font-size: clamp(1.35rem, 4vw, 1.8rem);
+  }
+}
+.summary-share summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--color-sub-text);
+  font-size: 0.85rem;
+}
+.summary-share > :deep(.center) {
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.summary-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.item {
+  padding: 0.75rem 0.5rem;
+  border-radius: 0.75rem;
+  background: var(--bg-card-secend);
+  text-align: center;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.summary-main {
+  min-width: 0;
+}
+.summary-main > * {
+  min-width: 0;
+}
+.summary-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+.summary-week > div {
+  min-width: 0;
+  padding-inline: 0.25rem;
+}
+.week-active {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+}
+.week-idle {
+  background: var(--color-third);
+  color: var(--color-sub-text);
+}
+.summary-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  width: 100%;
+  min-width: 0;
+}
+@media (max-width: 40rem) {
+  .summary-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .summary-main {
     flex-direction: column;
   }
-
   .summary-actions {
     flex-direction: column;
-    .base-button {
-      width: 100%;
-      min-height: 48px;
-    }
   }
-
-  :deep(.dialog-body) {
-    max-width: 95vw;
+  .summary-actions .base-button {
+    width: 100%;
+    min-height: 44px;
   }
-}
-</style>
-
-<style scoped>
-.item {
-  @apply bg-[var(--bg-card-secend)] rounded-xl p-2 text-center border border-gray-100;
 }
 </style>

@@ -149,8 +149,8 @@ onUnmounted(closeWordCollectPicker)
 
 <template>
   <BasePage>
-    <div class="card flex flex-col text-xl">
-      <div class="flex items-center justify-between">
+    <div class="card word-test-page">
+      <div class="test-header">
         <div class="page-title">测试：{{ dict?.name }}</div>
         <div class="text-base">{{ index + 1 }} / {{ testWords.length }}</div>
       </div>
@@ -178,7 +178,11 @@ onUnmounted(closeWordCollectPicker)
           <div
             v-for="(opt, i) in question.candidates"
             :key="i"
-            class="option border rounded cursor-pointer"
+            class="option"
+            role="button"
+            tabindex="0"
+            @keydown.enter.prevent="submitted ? playWordAudio(opt.word.word) : select(i)"
+            @keydown.space.prevent="submitted ? playWordAudio(opt.word.word) : select(i)"
             :class="{
               'text-green-600': submitted && i === question.correctIndex,
               'text-red-600': submitted && i === selectedIndex && i !== question.correctIndex,
@@ -186,7 +190,7 @@ onUnmounted(closeWordCollectPicker)
             @click="submitted ? playWordAudio(opt.word.word) : select(i)"
           >
             <span class="">
-              <span class="italic">{{ ['A', 'B', 'C', 'D'][i] }}</span>
+              <span class="answer-letter">{{ ['A', 'B', 'C', 'D'][i] }}</span>
               <span class="mx-2">[{{ [aShortcutKey, bShortcutKey, cShortcutKey, dShortcutKey][i] }}]</span>
               <TranslationList :word="opt.word" :show-full="false"></TranslationList>
             </span>
@@ -214,7 +218,7 @@ onUnmounted(closeWordCollectPicker)
           </div>
         </div>
 
-        <div class="mt-6 flex">
+        <div class="test-actions">
           <BaseButton type="primary" @click="next">继续测试[{{ nextShortcutKey }}]</BaseButton>
           <BaseButton type="info" @click="end">结束</BaseButton>
         </div>
@@ -223,11 +227,65 @@ onUnmounted(closeWordCollectPicker)
   </BasePage>
 </template>
 
-<style scoped>
-.option:hover {
-  background: var(--color-second);
+<style scoped lang="scss">
+.word-test-page {
+  display: flex;
+  flex-direction: column;
+  font-size: 1.1rem;
+  margin-top: 1rem;
+}
+.test-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.test-header .page-title {
+  min-width: 0;
+  font-size: 1.35rem;
+  overflow-wrap: anywhere;
 }
 .option {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
   min-height: 80px;
+  padding: 0.75rem 1rem;
+  box-sizing: border-box;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-card-bg);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.option:hover {
+  background: var(--color-third);
+}
+.option > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.answer-letter {
+  font-weight: 700;
+}
+.test-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+@media (max-width: 40rem) {
+  .option {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0.75rem;
+  }
+  .test-actions > * {
+    flex: 1;
+  }
 }
 </style>

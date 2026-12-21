@@ -28,32 +28,62 @@ const settingStore = useSettingStore()
 
 <template>
   <!--        前后单词-->
-  <div
-    class="fixed z-1 top-4 w-full hidden md:block"
-    style="left: calc(50vw + var(--aside-width) / 2 - var(--toolbar-width) / 2); width: var(--toolbar-width)"
-    v-if="settingStore.showNearWord"
-  >
+  <div class="near-word-nav" v-if="settingStore.showNearWord">
     <Tooltip :title="`上一个(${settingStore.shortcutKeyMap[ShortcutKey.Previous]})`">
-      <div class="relative z-2 center gap-2 cp float-left" @click="emit('prev')" v-if="prevWord">
+      <button type="button" class="near-word" @click="emit('prev')" v-if="prevWord">
         <IconFluentArrowLeft16Regular class="arrow" width="22" />
-        <div class="word">{{ prevWord.word }}</div>
-      </div>
+        <span class="word">{{ prevWord.word }}</span>
+      </button>
     </Tooltip>
 
-    <div class="center gap-1 absolute w-full cp" v-if="settingStore.showConflictNotice2" @click="emit('openNotice')">
+    <button type="button" class="near-word" v-if="settingStore.showConflictNotice2" @click="emit('openNotice')">
       <IconFluentQuestionCircle20Regular />
-      <span class="">无法输入？</span>
-    </div>
+      <span>无法输入？</span>
+    </button>
 
     <Tooltip :title="`下一个(${settingStore.shortcutKeyMap[ShortcutKey.Next]})`">
-      <div class="relative center gap-2 cp float-right mr-3" @click="emit('next', false)" v-if="nextWord">
-        <div class="word" :class="isWordMasked && 'word-shadow'">
-          {{ nextWord.word }}
-        </div>
+      <button type="button" class="near-word near-next" @click="emit('next', false)" v-if="nextWord">
+        <span class="word" :class="isWordMasked && 'word-shadow'">{{ nextWord.word }}</span>
         <IconFluentArrowRight16Regular class="arrow" width="22" />
-      </div>
+      </button>
     </Tooltip>
   </div>
 </template>
 
-<style scoped lang="scss"></style>
+<style scoped lang="scss">
+.near-word-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 44px;
+}
+.near-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  min-height: 44px;
+  max-width: 45%;
+  padding: 0.4rem 0.65rem;
+  border: none;
+  border-radius: var(--radius-control);
+  background: var(--color-third);
+  color: var(--color-sub-text);
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.near-word .word {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.near-word svg {
+  flex-shrink: 0;
+}
+.near-next {
+  margin-left: auto;
+}
+</style>

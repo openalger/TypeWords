@@ -4,7 +4,7 @@ import ArticleList from '@/components/list/ArticleList.vue'
 import { useBaseStore } from '@/core/stores/base.ts'
 import type { Article, Dict, Sentence, Statistics } from '@/core/types/types.ts'
 import { useRuntimeStore } from '@/core/stores/runtime.ts'
-import { BackIcon, BaseButton, BaseIcon, Switch, Toast, VolumeIcon } from '@/base'
+import { BackIcon, BaseButton, BaseIcon, BasePage, Switch, Toast, VolumeIcon } from '@/base'
 import { useRoute, useRouter } from 'vue-router'
 import EditBook from '@/components/article/EditBook.vue'
 import { computed, onMounted, onUnmounted, watch } from 'vue'
@@ -332,13 +332,11 @@ function play(sentence: Sentence, onEnd: () => void) {
 </script>
 
 <template>
-  <div class="center h-screen">
-    <div
-      class="bg-second w-full 3xl:w-7/10 2xl:w-8/10 xl:w-full 2xl:card 2xl:h-[97vh] h-full p-3 box-border overflow-hidden mb-0"
-    >
+  <BasePage>
+    <div class="card book-detail-card">
       <div class="flex box-border flex-col h-full" v-if="showBookDetail" v-loading="loading">
         <div class="dict-header flex justify-between items-center relative">
-          <div class="flex gap-space">
+          <div class="book-heading">
             <BackIcon class="dict-back z-2" />
             <div class="dict-title text-2xl text-align-center">{{ runtimeStore.editDict.name }}</div>
           </div>
@@ -359,8 +357,8 @@ function play(sentence: Sentence, onEnd: () => void) {
             <BaseButton :loading="studyLoading || loading" @click="startPractice">{{ $t('learn') }}</BaseButton>
           </div>
         </div>
-        <div class="flex flex-1 overflow-hidden mt-3">
-          <div class="3xl:w-80 2xl:w-60 xl:w-55 lg:w-50 flex">
+        <div class="book-body">
+          <div class="book-sidebar">
             <ArticleList
               :show-desc="true"
               v-if="list.length"
@@ -371,7 +369,7 @@ function play(sentence: Sentence, onEnd: () => void) {
             </ArticleList>
             <Empty v-else />
           </div>
-          <div class="flex-1 shrink-0 pl-4 flex flex-col overflow-hidden">
+          <div class="book-reader">
             <template v-if="selectArticle.id">
               <template v-if="selectArticle.id === -1">
                 <div class="flex gap-4 mt-2">
@@ -524,10 +522,7 @@ function play(sentence: Sentence, onEnd: () => void) {
                     </div>
                   </template>
                 </div>
-                <div
-                  v-if="selectArticle.audioSrc || selectArticle.audioFileId"
-                  class="border-t-1 border-t-gray-300 border-solid border-0 center gap-2 pt-4"
-                >
+                <div v-if="selectArticle.audioSrc || selectArticle.audioFileId" class="book-audio-row">
                   <ArticleAudio
                     ref="audioRef"
                     :article="selectArticle"
@@ -536,7 +531,7 @@ function play(sentence: Sentence, onEnd: () => void) {
                     :autoplay="settingStore.articleAutoPlayNext && startPlay"
                     @ended="next"
                   />
-                  <div class="flex items-center gap-2">
+                  <div class="book-display-actions">
                     <span>{{ $t('play_next_after_end') }}</span>
                     <Switch v-model="settingStore.articleAutoPlayNext" />
                     <BaseIcon :title="$t('toggle_translation')" @click="showTranslate = !showTranslate">
@@ -564,10 +559,10 @@ function play(sentence: Sentence, onEnd: () => void) {
           </div>
         </div>
       </div>
-      <div class="" v-else>
+      <div class="book-edit" v-else>
         <div class="dict-header flex justify-between items-center relative">
           <BackIcon class="dict-back z-2" @click="formClose" />
-          <div class="dict-title absolute text-2xl text-align-center w-full">
+          <div class="dict-title page-title">
             {{ isAdd ? $t('create_book') : $t('edit_book') }}
           </div>
         </div>
@@ -582,21 +577,104 @@ function play(sentence: Sentence, onEnd: () => void) {
         </div>
       </div>
     </div>
-  </div>
+  </BasePage>
   <WordLookupPopover />
 </template>
 
 <style scoped lang="scss">
-.dict-detail-card {
-  height: calc(100vh - 3rem);
+.book-detail-card {
+  height: calc(100dvh - var(--app-header-height) - var(--app-nav-height) - 1.75rem);
+  min-height: 36rem;
+  overflow: hidden;
 }
-
 .dict-header {
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--color-line);
+}
+.dict-actions {
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
-
-.dict-actions {
+.book-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  flex: 1 1 16rem;
+}
+.dict-title {
+  min-width: 0;
+  line-height: 1.4;
+  font-size: 1.3rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.book-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  gap: 1.25rem;
+  margin-top: 1rem;
+}
+.book-sidebar {
+  display: flex;
+  flex: 0 0 15rem;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+}
+.book-reader {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+.book-edit {
+  height: 100%;
+  overflow: auto;
+}
+.book-audio-row {
+  display: flex;
   flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-line);
+}
+.book-display-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 64rem) {
+  .book-body {
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .book-sidebar {
+    flex-basis: 10rem;
+    width: 100%;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .book-audio-row {
+    align-items: stretch;
+  }
+  .book-reader {
+    overflow-wrap: anywhere;
+  }
 }
 
 // 打字式显示模式样式（复用 TypingArticle 的样式）
@@ -606,7 +684,7 @@ $article-lh: 2.4;
 .article-content {
   position: relative;
   font-size: 1.6rem;
-  line-height: 1;
+  line-height: 1.75;
 
   &.tall {
     line-height: $article-lh;
@@ -625,6 +703,8 @@ $article-lh: 2.4;
 
   article {
     @apply en-article-family;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .translate {

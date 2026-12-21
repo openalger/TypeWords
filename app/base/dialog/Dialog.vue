@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, watch } from 'vue'
+import { nextTick, onMounted, onUnmounted, useId, watch } from 'vue'
 import Tooltip from '../Tooltip.vue'
 import BaseButton from '../BaseButton.vue'
 import { useI18n } from 'vue-i18n'
@@ -47,43 +47,45 @@ const emit = defineEmits(['update:modelValue', 'close', 'ok', 'cancel'])
 let confirmButtonLoading = $ref(false)
 let zIndex = $ref(999)
 let visible = $ref(false)
-let openTime = $ref(Date.now())
+let closing = false
+let closeTimer: ReturnType<typeof setTimeout> | undefined
+let previousFocus: HTMLElement | null = null
+const titleId = useId()
 let maskRef = $ref<HTMLDivElement>(null)
 let modalRef = $ref<HTMLDivElement>(null)
 let id = Date.now()
 
+function releaseBackground() {
+  if (modalStack.length) return
+  const root = document.getElementById('__nuxt')
+  if (root?.hasAttribute('data-modal-inert')) {
+    root.inert = root.dataset.modalInert === 'true'
+    delete root.dataset.modalInert
+  }
+}
+
+function unregister() {
+  const index = modalStack.findIndex(item => item.id === id)
+  if (index > -1) modalStack.splice(index, 1)
+}
+
 async function close() {
-  if (!visible) {
+  if (!visible || closing) return
+  closing = true
+  if (props.beforeClose && !(await props.beforeClose())) {
+    closing = false
     return
   }
-  if (props.beforeClose) {
-    if (!(await props.beforeClose())) {
-      return
-    }
-  }
-  //记录停留时间，避免时间太短，弹框闪烁
-  let stayTime = Date.now() - openTime
-  let closeTime = 300
-  if (stayTime < 500) {
-    closeTime += 500 - stayTime
-  }
-  return new Promise(resolve => {
-    setTimeout(() => {
-      maskRef?.classList.toggle('bounce-out')
-      modalRef?.classList.toggle('bounce-out')
-    }, 500 - stayTime)
-
-    setTimeout(() => {
-      emit('update:modelValue', false)
-      emit('close')
-      visible = false
-      resolve(true)
-      let rIndex = modalStack.findIndex(item => item.id === id)
-      if (rIndex > -1) {
-        modalStack.splice(rIndex, 1)
-      }
-    }, closeTime)
+  maskRef?.classList.add('is-closing')
+  modalRef?.classList.add('is-closing')
+  await new Promise(resolve => {
+    closeTimer = setTimeout(resolve, 150)
   })
+  unregister()
+  visible = false
+  closing = false
+  emit('update:modelValue', false)
+  emit('close')
 }
 
 watch(
@@ -92,7 +94,7 @@ watch(
     if (n) {
       id = Date.now()
       modalStack.push({ id, close })
-      zIndex = 999 + modalStack.length
+      zIndex = 2000 + modalStack.length * 10
       visible = true
     } else {
       close()
@@ -101,47 +103,83 @@ watch(
 )
 
 onMounted(() => {
-  if (props.modelValue === undefined) {
+  if (props.modelValue === undefined || props.modelValue) {
     visible = true
     id = Date.now()
     modalStack.push({ id, close })
-    zIndex = 999 + modalStack.length
+    zIndex = 2000 + modalStack.length * 10
   }
 })
 
 onUnmounted(() => {
-  if (props.modelValue === undefined) {
-    visible = false
-    let rIndex = modalStack.findIndex(item => item.id === id)
-    if (rIndex > -1) {
-      modalStack.splice(rIndex, 1)
-    }
-  }
+  clearTimeout(closeTimer)
+  window.removeEventListener('keydown', onKeyDown)
+  unregister()
+  releaseBackground()
+  if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true })
 })
 
 watch(
   () => visible,
-  n => {
-    if (n) window.addEventListener('keydown', onKeyDown)
-    else window.removeEventListener('keydown', onKeyDown)
+  async n => {
+    if (n) {
+      previousFocus = document.activeElement as HTMLElement
+      const root = document.getElementById('__nuxt')
+      if (root && !root.hasAttribute('data-modal-inert')) {
+        root.dataset.modalInert = String(root.inert)
+        root.inert = true
+      }
+      window.addEventListener('keydown', onKeyDown)
+      await nextTick()
+      modalRef?.focus({ preventScroll: true })
+    } else {
+      window.removeEventListener('keydown', onKeyDown)
+      releaseBackground()
+      if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true })
+    }
   }
 )
 
 async function onKeyDown(e: KeyboardEvent) {
+  if (modalStack[modalStack.length - 1]?.id !== id) return
   if (e.key === 'Escape' && props.keyboard) {
-    let lastItem = modalStack[modalStack.length - 1]
-    if (lastItem?.id === id) {
-      await cancel()
-    }
+    e.preventDefault()
+    await cancel()
+  }
+  if (e.key !== 'Tab') return
+  const elements = Array.from(
+    document.querySelectorAll<HTMLElement>(
+      'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+    )
+  ).filter(el => {
+    if (el.closest('[inert]') || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden')
+      return false
+    const dialog = el.closest('.modal-root')
+    return !dialog || dialog.getAttribute('data-modal-id') === String(id)
+  })
+  const first = elements[0]
+  const last = elements[elements.length - 1]
+  if (!first) {
+    e.preventDefault()
+    modalRef?.focus({ preventScroll: true })
+  } else if (e.shiftKey && (document.activeElement === first || document.activeElement === modalRef)) {
+    e.preventDefault()
+    last.focus({ preventScroll: true })
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault()
+    first.focus({ preventScroll: true })
   }
 }
 
 async function ok() {
   if (props.onConfirm) {
     confirmButtonLoading = true
-    let res = await props.onConfirm()
-    confirmButtonLoading = false
-    if (res === false) return
+    try {
+      const res = await props.onConfirm()
+      if (res === false) return
+    } finally {
+      confirmButtonLoading = false
+    }
   }
   emit('ok')
   await close()
@@ -155,29 +193,42 @@ async function cancel() {
 
 <template>
   <Teleport to="body">
-    <div class="modal-root" :style="{ 'z-index': zIndex }" v-if="visible">
+    <div class="modal-root" :style="{ 'z-index': zIndex }" :data-modal-id="id" v-if="visible">
       <div class="modal-mask" ref="maskRef" v-if="!fullScreen" @click.stop="closeOnClickBg && close()"></div>
-      <div class="modal" ref="modalRef" :class="[fullScreen ? 'full' : 'window', content && ' w-84']">
-        <Tooltip :title="localeT('close')">
-          <IconFluentDismiss20Regular @click="close" v-if="showClose" class="close cursor-pointer" width="24" />
+      <div
+        class="modal"
+        ref="modalRef"
+        role="dialog"
+        aria-modal="true"
+        tabindex="-1"
+        :aria-labelledby="header && title ? titleId : undefined"
+        :aria-label="!header || !title ? title || localeT('confirm') : undefined"
+        :class="[fullScreen ? 'full' : 'window', content && 'w-84', { 'has-close': showClose }]"
+      >
+        <Tooltip :title="localeT('close')" v-if="showClose">
+          <button type="button" @click="close" class="close" :aria-label="localeT('close')">
+            <IconFluentDismiss20Regular width="24" aria-hidden="true" />
+          </button>
         </Tooltip>
         <div class="modal-header" v-if="header">
-          <div class="title">{{ props.title }}</div>
+          <div :id="titleId" class="title">{{ props.title }}</div>
         </div>
         <div class="modal-body" :class="{ padding }">
           <slot></slot>
           <div v-if="content" class="pt-4 max-h-60vh">{{ content }}</div>
         </div>
         <div class="modal-footer" v-if="footer">
-          <div class="left flex items-end">
-            <slot name="footer-left"></slot>
-          </div>
-          <div class="right">
-            <BaseButton type="info" @click="cancel">{{ cancelButtonText || localeT('cancel') }}</BaseButton>
-            <BaseButton id="dialog-ok" :loading="confirmButtonLoading" @click="ok"
-              >{{ confirmButtonText || localeT('confirm') }}
-            </BaseButton>
-          </div>
+          <slot name="footer">
+            <div class="left flex items-end">
+              <slot name="footer-left"></slot>
+            </div>
+            <div class="right">
+              <BaseButton type="info" @click="cancel">{{ cancelButtonText || localeT('cancel') }}</BaseButton>
+              <BaseButton id="dialog-ok" :loading="confirmButtonLoading" @click="ok"
+                >{{ confirmButtonText || localeT('confirm') }}
+              </BaseButton>
+            </div>
+          </slot>
         </div>
       </div>
     </div>
@@ -185,142 +236,132 @@ async function cancel() {
 </template>
 
 <style scoped lang="scss">
-$time: 0.3s;
-
-@keyframes bounce-in {
-  0% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-
-@keyframes bounce-in-full {
-  0% {
-    transform: scale(1.5);
-    opacity: 0;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-@keyframes fade-in {
-  0% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-
 .modal-root {
-  @apply fixed top-0 left-0 z-999 flex items-center justify-center w-full h-full overflow-hidden;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(0.75rem, env(safe-area-inset-top, 0px)) max(0.75rem, env(safe-area-inset-right, 0px))
+    max(0.75rem, env(safe-area-inset-bottom, 0px)) max(0.75rem, env(safe-area-inset-left, 0px));
+  box-sizing: border-box;
 
   .modal-mask {
-    @apply fixed top-0 left-0 w-full h-full transition-all duration-300;
-    background: rgba(18, 24, 20, 0.55);
-    animation: fade-in $time;
-
-    &.bounce-out {
-      @apply bg-transparent;
-    }
+    position: fixed;
+    inset: 0;
+    background: var(--overlay-backdrop);
+    transition: opacity 150ms ease-out;
   }
-
-  .window {
-    animation: bounce-in $time ease-out;
-    border-radius: 1.25rem;
-    max-width: calc(100vw - 2rem);
-    border: 2px solid var(--color-line);
-    border-bottom-width: 4px;
-    box-shadow: var(--shadow-pop);
-
-    &.bounce-out {
-      opacity: 0;
-    }
-  }
-
-  .full {
-    @apply w-full h-full;
-    animation: bounce-in-full $time ease-out;
-
-    &.bounce-out {
-      transform: scale(1.5);
-      opacity: 0;
-    }
+  .is-closing {
+    opacity: 0;
   }
 
   .modal {
-    @apply relative overflow-hidden flex flex-col transition-all duration-300;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-width: 100%;
+    max-height: calc(100dvh - 1.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
     background: var(--color-card-bg);
+    color: var(--color-main-text);
+    box-shadow: var(--shadow-pop);
+    transition: opacity 150ms ease-out;
+  }
 
-    .close {
-      position: absolute;
-      right: 1rem;
-      top: 1rem;
-      z-index: 999;
-      width: 1.5rem;
-      height: 1.5rem;
-      padding: 0.15rem;
-      border-radius: 0.5rem;
-      color: var(--color-sub-text);
-      transition: background 0.15s ease;
-
-      &:hover {
-        background: var(--color-third);
-        color: var(--color-main-text);
-      }
-    }
-
-    .modal-header {
-      @apply flex justify-between items-center rounded-t-lg;
-      padding: 1.25rem 1.25rem 0;
-
-      .title {
-        font-size: 1.1rem;
-        font-weight: 700;
-        letter-spacing: -0.01em;
-      }
-    }
-
-    .modal-body {
-      @apply box-border text-main-text font-normal text-base leading-6 w-full flex-1 overflow-hidden flex;
-
-      &.padding {
-        padding: 0.75rem 1.25rem;
-      }
-    }
-
-    .modal-footer {
-      display: flex;
-      justify-content: space-between;
-      gap: 0.75rem;
-      padding: 1.25rem;
-    }
+  .full {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    border-radius: 0;
+  }
+  .close {
+    position: absolute;
+    right: 0.6rem;
+    top: 0.6rem;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--color-sub-text);
+    cursor: pointer;
+  }
+  .close:hover {
+    background: var(--color-third);
+    color: var(--color-main-text);
+  }
+  .modal-header {
+    flex-shrink: 0;
+    padding: 1.2rem 3.75rem 0.6rem 1.25rem;
+  }
+  .modal-header .title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  .modal-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: auto;
+    overscroll-behavior: contain;
+    line-height: 1.5;
+  }
+  .modal-body.padding {
+    padding: 0.75rem 1.25rem;
+  }
+  .modal-body > :deep(*) {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .modal.has-close:not(:has(.modal-header)) .modal-body {
+    padding-top: 3.5rem;
+  }
+  .modal-footer {
+    display: flex;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    border-top: 1px solid var(--color-line);
+  }
+  .modal-footer .left {
+    min-width: 0;
+  }
+  .modal-footer .right {
+    display: flex;
+    flex: 1;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    min-width: 0;
+    gap: 0.5rem;
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 40rem) {
   .modal-root {
-    .window {
-      max-width: calc(100vw - 1.25rem);
+    .modal-header {
+      padding-left: 1rem;
     }
-
-    .modal {
-      .modal-header {
-        padding: 1rem 1rem 0;
-      }
-
-      .modal-body.padding {
-        padding: 0.65rem 1rem;
-      }
-
-      .modal-footer {
-        padding: 1rem;
-        flex-wrap: wrap;
-      }
+    .modal-body.padding {
+      padding-inline: 1rem;
+    }
+    .modal-footer {
+      padding: 0.9rem 1rem;
     }
   }
 }

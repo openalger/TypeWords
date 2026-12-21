@@ -1,30 +1,39 @@
 <script setup lang="ts">
-import { watch } from 'vue'
+import { onMounted, ref, watch } from 'vue'
+import { useMediaQuery, useResizeObserver } from '@vueuse/core'
 import { useSettingStore } from '@/core/stores/setting'
 
 const settingStore = useSettingStore()
+const isTouch = useMediaQuery('(pointer: coarse)', { ssrWidth: 1024 })
+const footerRef = ref<HTMLElement>()
+const footerHeight = ref(180)
+useResizeObserver(footerRef, entries => {
+  footerHeight.value = Math.ceil(entries[0].borderBoxSize?.[0]?.blockSize ?? entries[0].contentRect.height)
+})
 defineProps<{
   panelLeft: string
 }>()
 
 function collapseForMobile() {
-  if (typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches) {
+  if (typeof window !== 'undefined' && window.matchMedia('(max-width: 1439px)').matches) {
     settingStore.showPanel = false
   }
 }
 
-collapseForMobile()
-watch(
-  () => settingStore.load,
-  loaded => {
-    if (loaded) collapseForMobile()
-  },
-  { immediate: true }
-)
+onMounted(() => {
+  collapseForMobile()
+  watch(
+    () => settingStore.load,
+    loaded => {
+      if (loaded) collapseForMobile()
+    },
+    { immediate: true }
+  )
+})
 </script>
 
 <template>
-  <div class="flex justify-center relative" :class="!settingStore.showToolbar && 'footer-hide'">
+  <div class="practice-layout" :style="{ '--practice-footer-height': `${footerHeight}px` }">
     <div class="wrap" id="PracticeArea">
       <slot name="practice"></slot>
     </div>
@@ -36,117 +45,84 @@ watch(
     >
       <slot name="panel"></slot>
     </div>
-    <div class="footer-wrap">
+    <div ref="footerRef" class="footer-wrap">
+      <p v-if="isTouch" class="keyboard-hint">{{ $t('english_keyboard_hint') }}</p>
       <slot name="footer"></slot>
     </div>
   </div>
 </template>
 
 <style scoped lang="scss">
+.practice-layout {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  min-height: 100dvh;
+  min-width: 0;
+  width: 100%;
+}
 .wrap {
-  transition: all var(--anim-time);
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: max(0.75rem, env(safe-area-inset-top, 0px)) 1rem calc(var(--practice-footer-height) + 1.25rem);
 }
-
-.footer-hide {
-  .footer-wrap {
-    bottom: -6rem;
-  }
-}
-
 .footer-wrap {
   position: fixed;
-  bottom: calc(env(safe-area-inset-bottom, 0px));
-  transition: all var(--anim-time);
-  z-index: 999;
+  bottom: 0;
+  left: calc(50% + var(--aside-width) / 2);
+  transform: translateX(-50%);
+  z-index: 900;
+  width: max-content;
+  max-width: calc(100vw - var(--aside-width) - 1.5rem);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-sizing: border-box;
 }
-
+.keyboard-hint {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.75rem;
+  background: var(--color-card-bg);
+  color: var(--color-sub-text);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 .panel-wrap {
   position: fixed;
-  top: 0.8rem;
-  z-index: 1;
-  height: calc(100vh - 1.8rem);
+  top: 0.75rem;
+  height: calc(100dvh - 1.5rem);
+  z-index: 100;
 }
-
 @media (max-width: 1439px) {
   .panel-wrap {
-    position: fixed;
-    top: 0;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 0;
-    height: 100vh;
-    z-index: 1000;
+    inset: 0 !important;
+    height: 100dvh;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 1rem;
     box-sizing: border-box;
-
-    // 当面板未显示时，禁用指针事件
     pointer-events: none;
-
-    // 只有当面板显示时才添加背景蒙版并启用指针事件
-    &.has-panel {
-      background: rgba(0, 0, 0, 0.5);
-      pointer-events: auto;
-    }
+    z-index: var(--z-dropdown);
+  }
+  .panel-wrap.has-panel {
+    background: var(--overlay-backdrop);
+    pointer-events: auto;
   }
 }
-
-
-@media (max-width: 768px) {
+@media (max-width: 64rem) {
   .wrap {
-    height: calc(100dvh - 5.75rem - env(safe-area-inset-top, 0px));
-    width: 100vw;
-    padding: env(safe-area-inset-top, 0px) 0.9rem 0;
-    box-sizing: border-box;
+    padding-inline: max(0.75rem, env(safe-area-inset-left, 0px));
   }
-
-  .footer-hide {
-    .wrap {
-      height: calc(100dvh - 1.5rem - env(safe-area-inset-top, 0px)) !important;
-    }
-
-    .footer-wrap {
-      bottom: calc(-8rem + env(safe-area-inset-bottom, 0px));
-    }
-  }
-
   .footer-wrap {
-    bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
-    left: 0.5rem;
-    right: 0.5rem;
-    width: auto;
-  }
-}
-
-// 超小屏幕适配
-@media (max-width: 480px) {
-  .wrap {
-    height: calc(100dvh - 5.25rem - env(safe-area-inset-top, 0px));
-    padding: env(safe-area-inset-top, 0px) 0.5rem 0;
-  }
-
-  .footer-hide {
-    .wrap {
-      height: calc(100dvh - 1.25rem - env(safe-area-inset-top, 0px)) !important;
-    }
-
-    .footer-wrap {
-      bottom: calc(-7rem + env(safe-area-inset-bottom, 0px));
-    }
-  }
-
-  .footer-wrap {
-    bottom: calc(0.3rem + env(safe-area-inset-bottom, 0px));
-    left: 0.3rem;
-    right: 0.3rem;
-  }
-
-  .panel-wrap {
-    padding: 0.5rem;
-    left: 0 !important;
-    right: 0 !important;
+    left: 50%;
+    width: calc(100% - 1rem);
+    max-width: calc(100% - 1rem);
   }
 }
 </style>

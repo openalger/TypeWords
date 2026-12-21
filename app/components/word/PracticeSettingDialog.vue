@@ -76,14 +76,24 @@ watch(
         >
       </div>
 
-      <div class="text-center mt-4 mb-8 flex gap-1 items-end justify-center">
+      <div class="text-center mt-4 mb-8 flex flex-wrap gap-2 items-end justify-center">
         <span>{{ $t('from_word') }}</span>
         <div class="w-20">
-          <BaseInput class="target-number" v-model="tempLastLearnIndex" />
+          <BaseInput
+            class="target-number"
+            inputmode="numeric"
+            :aria-label="$t('learning_progress')"
+            v-model="tempLastLearnIndex"
+          />
         </div>
         <span>{{ $t('start_daily') }}</span>
         <div class="w-16">
-          <BaseInput class="target-number" v-model="tempPerDayStudyNumber" />
+          <BaseInput
+            class="target-number"
+            inputmode="numeric"
+            :aria-label="$t('daily_learning')"
+            v-model="tempPerDayStudyNumber"
+          />
         </div>
         <span>{{ $t('new_words_count2') }}</span>
         <span>，最多复习</span>
@@ -95,13 +105,13 @@ watch(
 
       <div class="mb-4 space-y-2">
         <div class="flex items-center gap-space">
-          <Tooltip :title="$t('review_ratio_tooltip')">
-            <div class="flex items-center gap-1 w-20 break-keep">
+          <Tooltip help :title="$t('review_ratio_tooltip')">
+            <div class="flex items-center gap-1">
               <span>{{ $t('review_ratio') }}</span>
               <IconFluentQuestionCircle20Regular />
             </div>
           </Tooltip>
-          <InputNumber :min="0" :max="10" v-model="tempWordReviewRatio" />
+          <InputNumber :aria-label="$t('review_ratio')" :min="0" :max="10" v-model="tempWordReviewRatio" />
         </div>
         <div class="flex" v-if="!tempWordReviewRatio">
           <div class="w-23 flex-shrink-0"></div>
@@ -114,12 +124,20 @@ watch(
 
       <div class="flex mb-4 gap-space">
         <span class="shrink-0 w-20">{{ $t('daily_learning') }}</span>
-        <Slider show-text class="mt-1" :min="1" :max="500" v-model="tempPerDayStudyNumber" />
+        <Slider
+          :aria-label="$t('daily_learning')"
+          show-text
+          class="mt-1"
+          :min="1"
+          :max="500"
+          v-model="tempPerDayStudyNumber"
+        />
       </div>
       <div class="flex gap-space">
         <span class="shrink-0 w-20">{{ $t('learning_progress') }}</span>
         <div class="flex-1">
           <Slider
+            :aria-label="$t('learning_progress')"
             :min="0"
             show-text
             class="my-1"
@@ -145,90 +163,21 @@ watch(
 <style scoped lang="scss">
 .target-modal {
   width: 35rem;
-
-  .mode-item {
-    @apply w-50% border border-blue border-solid p-2 rounded-lg cursor-pointer;
-  }
-
-  .active {
-    @apply bg-blue color-white;
-  }
+  max-width: 100%;
+  min-width: 0;
 }
-
-
-@media (max-width: 768px) {
-  .target-modal {
-    width: 90vw !important;
-    max-width: 400px;
-    padding: 0 1rem;
-
-    // 模式选择
-    .center .flex.gap-4 {
-      width: 100%;
-      flex-direction: column;
-      height: auto;
-      gap: 0.8rem;
-
-      .mode-item {
-        width: 100%;
-        padding: 1rem;
-
-        .title {
-          font-size: 1rem;
-        }
-
-        .desc {
-          font-size: 0.85rem;
-          margin-top: 0.5rem;
-        }
-      }
-    }
-
-    // 统计显示
-    .text-center {
-      font-size: 0.9rem;
-
-      .text-3xl {
-        font-size: 1.5rem;
-      }
-    }
-
-    // 滑块控件
-    .flex.mb-4,
-    .flex.mb-6 {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 0.5rem;
-
-      span {
-        width: 100%;
-      }
-
-      .flex-1 {
-        width: 100%;
-      }
-    }
-
-    // 按钮
-    .base-button {
-      width: 100%;
-      min-height: 44px;
-    }
-  }
+.target-modal .target-number {
+  font-size: 1.4rem !important;
 }
-
-@media (max-width: 480px) {
-  .target-modal {
-    width: 95vw !important;
-    padding: 0 0.5rem;
-
-    .text-center {
-      font-size: 0.8rem;
-
-      .text-3xl {
-        font-size: 1.2rem;
-      }
-    }
+@media (max-width: 40rem) {
+  .target-modal .flex.mb-4,
+  .target-modal > .flex.gap-space {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+  }
+  .target-modal .base-button {
+    width: 100%;
   }
 }
 </style>

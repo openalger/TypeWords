@@ -392,17 +392,17 @@ async function openLink(url: string, name?: string) {
 
 <template>
   <BasePage>
-    <div class="flex flex-col items-center justify-center px-4 py-8">
+    <div class="resource-page">
       <!-- 页面标题 -->
-      <div class="text-center mb-8">
-        <h1 class="text-4xl font-bold mb-4">{{ $t('resource_sharing') }}</h1>
+      <div class="resource-head">
+        <h1 class="page-title">{{ $t('resource_sharing') }}</h1>
         <p class="text-lg text-gray-600 dark:text-gray-300 max-w-3xl mx-auto">
           以下是整理的一些英语学习资源，希望对大家有所帮助！
         </p>
       </div>
 
       <!-- 分类筛选 -->
-      <div class="card-white flex flex-wrap justify-center gap-2 mb-8 p-4">
+      <div class="resource-filters">
         <BaseButton :type="selectedCategory === 'all' ? 'primary' : 'info'" @click="selectedCategory = 'all'">
           {{ $t('all_resources') }}
         </BaseButton>
@@ -419,8 +419,8 @@ async function openLink(url: string, name?: string) {
       <!-- 资源列表 -->
       <div class="w-full">
         <div v-for="category in filteredResources" :key="category.id" class="mb-12">
-          <div class="text-center mb-6">
-            <h2 class="text-2xl font-bold mb-2">{{ category.icon }} {{ category.name }}</h2>
+          <div class="mb-6">
+            <h2 class="text-2xl font-bold mb-2">{{ category.name }}</h2>
             <p v-if="category.description" class="text-gray-600 dark:text-gray-300">
               {{ category.description }}
             </p>
@@ -429,7 +429,7 @@ async function openLink(url: string, name?: string) {
           <!-- 如果有子分类，显示子分类 -->
           <template v-if="category.subcategories">
             <div v-for="subcategory in category.subcategories" :key="subcategory.name" class="mb-10">
-              <div class="text-center mb-4">
+              <div class="mb-4">
                 <h3 class="text-xl font-semibold mb-2 text-gray-800 dark:text-gray-200">
                   {{ subcategory.name }}
                 </h3>
@@ -438,7 +438,7 @@ async function openLink(url: string, name?: string) {
                 </p>
               </div>
 
-              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div class="resource-grid">
                 <ResourceCard
                   v-for="resource in subcategory.resources"
                   :key="resource.name"
@@ -451,7 +451,7 @@ async function openLink(url: string, name?: string) {
 
           <!-- 如果没有子分类，直接显示资源 -->
           <template v-else>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div class="resource-grid">
               <ResourceCard
                 v-for="resource in category.resources"
                 :key="resource.name"
@@ -478,15 +478,57 @@ async function openLink(url: string, name?: string) {
     </div>
 
     <Dialog v-model="showQrDialog" title="手机扫码访问资源">
-      <div class="w-90 p-6 pt-0 flex flex-col items-center">
+      <div class="qr-content">
         <p class="text-center text-gray-600 text-xl dark:text-gray-300">
           {{ currentResourceName }}
         </p>
         <div class="text-center">
-          <img v-if="qrDataUrl" :src="qrDataUrl" alt="QR Code" class="w-70 rounded-lg shadow-md" />
+          <img v-if="qrDataUrl" :src="qrDataUrl" alt="QR Code" width="280" height="280" class="qr-image" />
         </div>
         <p class="text-center text-gray-600 text-xl font-bold dark:text-gray-300">请在手机上打开夸克 App 扫码访问</p>
       </div>
     </Dialog>
   </BasePage>
 </template>
+
+<style scoped lang="scss">
+.resource-page {
+  min-width: 0;
+  padding-block: 0.5rem 1rem;
+}
+.resource-head {
+  margin-bottom: 1.5rem;
+}
+.resource-head h1 {
+  margin: 0 0 0.6rem;
+}
+.resource-head p {
+  margin: 0;
+  color: var(--color-sub-text);
+}
+.resource-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 2rem;
+}
+.resource-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: var(--content-gap);
+}
+.qr-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 26rem;
+  max-width: 100%;
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+.qr-image {
+  width: 100%;
+  max-width: 17.5rem;
+  height: auto;
+}
+</style>

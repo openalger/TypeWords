@@ -59,7 +59,32 @@ useSeoMeta({
   twitterDescription: title,
 })
 
-const tabIndex = $ref(Number(route?.query?.index ?? 0))
+let tabIndex = $ref(Math.min(9, Math.max(0, Number(route.query.index) || 0)))
+const router = useRouter()
+const settingTabs = [
+  'general_settings',
+  'fsrs_settings',
+  'word_settings',
+  'article_settings',
+  'sound_settings',
+  'data_management',
+  'account_sync',
+  'shortcut_settings',
+  'update_log',
+  'about',
+]
+watch(
+  () => route.query.index,
+  value => {
+    tabIndex = Math.min(9, Math.max(0, Number(value) || 0))
+  }
+)
+watch(
+  () => tabIndex,
+  value => {
+    if (Number(route.query.index ?? 0) !== value) router.replace({ query: { ...route.query, index: String(value) } })
+  }
+)
 const settingStore = useSettingStore()
 const runtimeStore = useRuntimeStore()
 const store = useBaseStore()
@@ -478,57 +503,122 @@ function disable360() {
   <BasePage>
     <div class="setting card flex flex-col">
       <div class="setting-head">
-        <div class="page-title">{{ $t('setting') }}</div>
+        <h1 class="page-title">{{ $t('setting') }}</h1>
+        <label class="mobile-setting-picker">
+          <span>{{ $t('setting_section') }}</span>
+          <select v-model.number="tabIndex">
+            <option v-for="(key, index) in settingTabs" :key="key" :value="index">{{ $t(key) }}</option>
+          </select>
+        </label>
       </div>
       <div class="setting-layout">
         <div class="left">
           <div class="tabs">
-            <div class="tab" :class="tabIndex === 0 && 'active'" @click="tabIndex = 0">
+            <button
+              type="button"
+              class="tab"
+              :aria-pressed="tabIndex === 0"
+              :class="tabIndex === 0 && 'active'"
+              @click="tabIndex = 0"
+            >
               <IconFluentSettings20Regular />
               <span>{{ $t('general_settings') }}</span>
-            </div>
-            <div class="tab" :class="tabIndex === 1 && 'active'" @click="tabIndex = 1">
+            </button>
+            <button
+              type="button"
+              class="tab"
+              :aria-pressed="tabIndex === 1"
+              :class="tabIndex === 1 && 'active'"
+              @click="tabIndex = 1"
+            >
               <IconFluentBot20Regular />
               <span>{{ $t('fsrs_settings') }}</span>
-            </div>
-            <div class="tab" :class="tabIndex === 2 && 'active'" @click="tabIndex = 2">
+            </button>
+            <button
+              type="button"
+              class="tab"
+              :aria-pressed="tabIndex === 2"
+              :class="tabIndex === 2 && 'active'"
+              @click="tabIndex = 2"
+            >
               <IconFluentTextUnderlineDouble20Regular />
               <span>{{ $t('word_settings') }}</span>
-            </div>
-            <div class="tab" :class="tabIndex === 3 && 'active'" @click="tabIndex = 3">
+            </button>
+            <button
+              type="button"
+              class="tab"
+              :aria-pressed="tabIndex === 3"
+              :class="tabIndex === 3 && 'active'"
+              @click="tabIndex = 3"
+            >
               <IconFluentBookLetter20Regular />
               <span>{{ $t('article_settings') }}</span>
-            </div>
-            <div class="tab" :class="tabIndex === 4 && 'active'" @click="tabIndex = 4">
+            </button>
+            <button
+              type="button"
+              class="tab"
+              :aria-pressed="tabIndex === 4"
+              :class="tabIndex === 4 && 'active'"
+              @click="tabIndex = 4"
+            >
               <IconClarityVolumeUpLine />
               <span>{{ $t('sound_settings') }}</span>
-            </div>
-            <div class="tab" :class="tabIndex === 5 && 'active'" @click="tabIndex = 5">
+            </button>
+            <button
+              type="button"
+              class="tab"
+              :aria-pressed="tabIndex === 5"
+              :class="tabIndex === 5 && 'active'"
+              @click="tabIndex = 5"
+            >
               <IconFluentDatabasePerson20Regular />
               <span>{{ $t('data_management') }}</span>
-            </div>
+            </button>
 
-            <div class="tab" :class="tabIndex === 6 && 'active'" @click="tabIndex = 6">
+            <button
+              type="button"
+              class="tab"
+              :aria-pressed="tabIndex === 6"
+              :class="tabIndex === 6 && 'active'"
+              @click="tabIndex = 6"
+            >
               <IconFluentCloudSync20Regular />
               <span>{{ $t('account_sync') }}</span>
-              <div class="red-point" v-if="runtimeStore.isError"></div>
-            </div>
-            <div class="tab" :class="tabIndex === 7 && 'active'" @click="tabIndex = 7">
+              <span class="red-point" v-if="runtimeStore.isError"></span>
+            </button>
+            <button
+              type="button"
+              class="tab"
+              :aria-pressed="tabIndex === 7"
+              :class="tabIndex === 7 && 'active'"
+              @click="tabIndex = 7"
+            >
               <IconFluentKeyboardLayoutFloat20Regular />
               <span>{{ $t('shortcut_settings') }}</span>
-            </div>
-            <div class="tab" :class="tabIndex === 8 && 'active'" @click="tabIndex = 8">
+            </button>
+            <button
+              type="button"
+              class="tab"
+              :aria-pressed="tabIndex === 8"
+              :class="tabIndex === 8 && 'active'"
+              @click="tabIndex = 8"
+            >
               <IconFluentTextBulletListSquare20Regular />
               <span>{{ $t('update_log') }}</span>
-              <!--              <div class="red-point" v-if="runtimeStore.isNew"></div>-->
-            </div>
-            <div class="tab" :class="tabIndex === 9 && 'active'" @click="tabIndex = 9">
+            </button>
+            <button
+              type="button"
+              class="tab"
+              :aria-pressed="tabIndex === 9"
+              :class="tabIndex === 9 && 'active'"
+              @click="tabIndex = 9"
+            >
               <IconFluentPerson20Regular />
               <span>{{ $t('about') }}</span>
-            </div>
+            </button>
           </div>
         </div>
-        <div class="content">
+        <div class="content" :aria-label="$t(settingTabs[tabIndex])">
           <CommonSetting v-if="tabIndex === 0" />
           <FsrsSetting v-if="tabIndex === 1" />
           <WordSetting v-if="tabIndex === 2" />
@@ -545,7 +635,7 @@ function disable360() {
                 $t('export_data_backup')
               }}</BaseButton>
             </SettingItem>
-            <div class="text-gray text-sm">💾 {{ $t('export_zip_hint') }}</div>
+            <div class="muted text-sm">{{ $t('export_zip_hint') }}</div>
             <div class="line my-3"></div>
 
             <!--            导入数据-->
@@ -560,10 +650,10 @@ function disable360() {
 
             <div class="line my-3"></div>
             <SettingItem :title="$t('other')"> </SettingItem>
-            <div class="flex gap-space">
-              <BaseButton size="large" @click="openHistoryDialog">{{ $t('history_data') }}</BaseButton>
+            <div class="data-actions">
+              <BaseButton type="info" size="large" @click="openHistoryDialog">{{ $t('history_data') }}</BaseButton>
               <PopConfirm :title="$t('clear_all_data_confirm')" @confirm="clearAllData">
-                <BaseButton size="large">{{ $t('clear_all_data') }}</BaseButton>
+                <BaseButton type="info" class="danger-action" size="large">{{ $t('clear_all_data') }}</BaseButton>
               </PopConfirm>
               <PopConfirm
                 title="不要乱点，点击后会使导出功能失效，仅适用于： Mac 版本 360 极速浏览器"
@@ -600,14 +690,21 @@ function disable360() {
                     >{{ $t('register') }}</BaseButton
                   >
                 </div>
-                <div class="flex flex-col gap-3 max-w-90">
+                <div class="account-fields">
                   <BaseInput
+                    name="username"
+                    autocomplete="username"
+                    :spellcheck="false"
+                    :aria-label="$t('username_label')"
                     v-model="authForm.username"
                     size="large"
                     :placeholder="$t('username_placeholder')"
                     :max-length="32"
                   />
                   <BaseInput
+                    name="password"
+                    :autocomplete="authMode === 'login' ? 'current-password' : 'new-password'"
+                    :aria-label="$t('password_label')"
                     v-model="authForm.password"
                     type="password"
                     size="large"
@@ -617,6 +714,8 @@ function disable360() {
                   />
                   <BaseInput
                     v-if="authMode === 'register'"
+                    autocomplete="new-password"
+                    :aria-label="$t('confirm_password_label')"
                     v-model="authForm.confirmPassword"
                     type="password"
                     size="large"
@@ -643,9 +742,7 @@ function disable360() {
                   </PopConfirm>
                 </div>
                 <div class="text-sm mb-2">
-                  <span v-if="cloudState.status === 'success'" class="text-green">{{
-                    $t('sync_status_running')
-                  }}</span>
+                  <span v-if="cloudState.status === 'success'" class="text-green">{{ $t('sync_status_running') }}</span>
                   <span v-else-if="cloudState.status === 'error'" class="text-red">
                     {{ $t('sync_status_failed')
                     }}{{ cloudState.statusMessage ? `（${cloudState.statusMessage}）` : '' }}
@@ -654,8 +751,10 @@ function disable360() {
                 </div>
                 <div class="line my-3"></div>
                 <div class="font-bold mb-2">{{ $t('change_password') }}</div>
-                <div class="flex flex-col gap-3 max-w-90">
+                <div class="account-fields">
                   <BaseInput
+                    autocomplete="current-password"
+                    :aria-label="$t('old_password_placeholder')"
                     v-model="pwdForm.oldPassword"
                     type="password"
                     size="large"
@@ -663,6 +762,8 @@ function disable360() {
                     :max-length="128"
                   />
                   <BaseInput
+                    autocomplete="new-password"
+                    :aria-label="$t('new_password_placeholder')"
                     v-model="pwdForm.newPassword"
                     type="password"
                     size="large"
@@ -670,6 +771,8 @@ function disable360() {
                     :max-length="128"
                   />
                   <BaseInput
+                    autocomplete="new-password"
+                    :aria-label="$t('confirm_password_label')"
                     v-model="pwdForm.confirmPassword"
                     type="password"
                     size="large"
@@ -698,9 +801,16 @@ function disable360() {
               <div class="wrapper">{{ $t('shortcut_key') }}</div>
             </div>
             <div class="scroll">
-              <div class="row" v-for="item of Object.entries(settingStore.shortcutKeyMap)">
+              <div class="row" v-for="item of Object.entries(settingStore.shortcutKeyMap)" :key="item[0]">
                 <label class="item-title">{{ getShortcutKeyName(item[0]) }}</label>
-                <div class="wrapper" @click="editShortcutKey = item[0]">
+                <div
+                  class="wrapper"
+                  role="button"
+                  tabindex="0"
+                  @keydown.enter.prevent="editShortcutKey = item[0]"
+                  @keydown.space.prevent="editShortcutKey = item[0]"
+                  @click="editShortcutKey = item[0]"
+                >
                   <div class="set-key" v-if="editShortcutKey === item[0]">
                     <input
                       ref="shortcutInput"
@@ -771,7 +881,7 @@ function disable360() {
       <div v-if="!historyBackups.length" class="color-gray">{{ $t('no_history_data') }}</div>
       <div v-else class="flex flex-col gap-3">
         <div>{{ $t('history_data_desc', { appName: APP_NAME }) }}</div>
-        <div v-for="(item, i) in historyBackups" :key="item.key" class="border rounded-md flex justify-between">
+        <div v-for="(item, i) in historyBackups" :key="item.key" class="history-item">
           <div>
             <div class="">{{ i + 1 }}{{ $t('index_version_label') }}{{ item.hash }}</div>
             <div class="color-gray">{{ $t('auto_backup_time') }}{{ formatHistoryTime(item.createdAt) }}</div>
@@ -785,7 +895,6 @@ function disable360() {
       </div>
     </div>
   </Dialog>
-
 </template>
 
 <style scoped lang="scss">
@@ -796,15 +905,50 @@ function disable360() {
 }
 
 .setting {
-  height: calc(100vh - 4rem);
+  min-height: min(46rem, calc(100dvh - 6rem));
   padding: 0;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .setting-head {
   padding: 1.1rem 1.25rem 0.85rem;
   border-bottom: 1px solid var(--color-line);
   flex-shrink: 0;
+
+  h1 {
+    margin: 0;
+  }
+}
+
+.mobile-setting-picker {
+  display: none;
+}
+
+.account-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 26rem;
+}
+.data-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.danger-action {
+  color: var(--color-red-strong);
+}
+.history-item {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  overflow-wrap: anywhere;
 }
 
 .setting-layout {
@@ -814,7 +958,8 @@ function disable360() {
 }
 
 .setting .left {
-  width: 14.5rem;
+  width: 14rem;
+  box-sizing: border-box;
   flex-shrink: 0;
   border-right: 2px solid var(--color-line);
   padding: 0.75rem;
@@ -830,6 +975,12 @@ function disable360() {
       position: relative;
       display: flex;
       align-items: center;
+      width: 100%;
+      min-height: 44px;
+      box-sizing: border-box;
+      border: none;
+      background: transparent;
+      text-align: left;
       gap: 0.65rem;
       padding: 0.6rem 0.75rem;
       border-radius: 0.75rem;
@@ -870,8 +1021,7 @@ function disable360() {
 .setting .content {
   flex: 1;
   min-width: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow-wrap: anywhere;
   padding: 1rem 1.25rem 1.5rem;
 
   .row {
@@ -931,8 +1081,6 @@ function disable360() {
   }
 
   .body {
-    height: 100%;
-    overflow: hidden;
     display: flex;
     flex-direction: column;
   }
@@ -952,7 +1100,7 @@ function disable360() {
   max-width: calc(100vw - 2rem);
 }
 
-@media (max-width: 768px) {
+@media (max-width: 64rem) {
   .setting {
     height: auto;
     min-height: 0;
@@ -970,25 +1118,38 @@ function disable360() {
   }
 
   .setting .left {
-    width: 100%;
-    border-right: none;
-    border-bottom: 2px solid var(--color-line);
-    padding: 0.5rem 0.65rem;
-    overflow-x: auto;
-    overflow-y: hidden;
+    display: none;
+  }
 
-    .tabs {
-      flex-direction: row;
-      gap: 0.35rem;
-      width: max-content;
+  .mobile-setting-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    font-size: 0.85rem;
+    font-weight: 600;
 
-      .tab {
-        flex-shrink: 0;
-        padding: 0.5rem 0.7rem;
-        font-size: 0.8rem;
-        white-space: nowrap;
-      }
+    select {
+      width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      padding: 0.5rem 0.65rem;
+      border: 2px solid var(--color-input-border);
+      border-radius: var(--radius-control);
+      background: var(--color-input-bg);
+      color: var(--color-main-text);
+      font: inherit;
     }
+  }
+
+  .data-actions {
+    align-items: stretch;
+  }
+  .data-actions > * {
+    flex: 1 1 auto;
+  }
+  .data-actions :deep(.base-button) {
+    width: 100%;
   }
 
   .setting .content {

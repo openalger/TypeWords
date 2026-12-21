@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { BaseIcon, Toast, Tooltip } from '@/base'
-import ConflictNotice from '@/components/dialog/ConflictNotice.vue'
+import ConflictNotice2 from '@/components/dialog/ConflictNotice2.vue'
 import ArticleList from '@/components/list/ArticleList.vue'
 import Panel from '@/components/Panel.vue'
 import PracticeLayout from '@/components/PracticeLayout.vue'
@@ -8,7 +8,7 @@ import SettingDialog from '@/components/setting/SettingDialog.vue'
 import { DICT_LIST } from '@/core/config/env.ts'
 import { genArticleSectionData, usePlayArticleTextAudio, usePlaySentenceAudio } from '@/core/hooks/article.ts'
 import { useArticleOptions } from '@/core/hooks/dict.ts'
-import { useOnKeyboardEventListener, useStartKeyboardEventListener } from '@/core/hooks/event.ts'
+import { focusPracticeKeyboard, useOnKeyboardEventListener, useStartKeyboardEventListener } from '@/core/hooks/event.ts'
 import { useDisableEventListener } from '@/core/hooks/event'
 import useTheme from '@/core/hooks/theme.ts'
 import ArticleAudio from '@/components/article/ArticleAudio.vue'
@@ -35,6 +35,7 @@ import { emitter, EventKey, useEvents } from '@/core/utils/eventBus'
 import { computed, onMounted, onUnmounted, provide, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { DictType, PracticeArticleWordType, ShortcutKey } from '@/core/types/enum.ts'
+import { useMediaQuery } from '@vueuse/core'
 
 const store = useBaseStore()
 const runtimeStore = useRuntimeStore()
@@ -42,6 +43,7 @@ const settingStore = useSettingStore()
 const statStore = usePracticeStore()
 const articlePersistence = usePracticeArticlePersistence()
 const { toggleTheme } = useTheme()
+const isTouch = useMediaQuery('(pointer: coarse)', { ssrWidth: 1024 })
 
 let articleData = $ref({
   list: [],
@@ -191,11 +193,6 @@ onMounted(() => {
     getCurrentPractice()
   } else {
     loading = true
-  }
-  if (route.query.guide) {
-    showConflictNotice = false
-  } else {
-    showConflictNotice = true
   }
 })
 
@@ -475,21 +472,26 @@ provide('currentPractice', currentPractice)
       </Panel>
     </template>
     <template v-slot:footer>
-      <div class="footer pb-3">
-        <div class="center h-10">
-          <Tooltip
-            :title="`${settingStore.showToolbar ? $t('collapse') : $t('expand')}(${settingStore.shortcutKeyMap[ShortcutKey.ToggleToolbar]})`"
+      <div class="footer">
+        <div class="footer-controls">
+          <BaseIcon v-if="isTouch" :title="$t('open_keyboard')" @click="focusPracticeKeyboard">
+            <IconFluentKeyboard20Regular />
+          </BaseIcon>
+          <BaseIcon title="无法输入？" @click="showConflictNotice = true">
+            <IconFluentQuestionCircle20Regular />
+          </BaseIcon>
+          <button
+            type="button"
+            class="footer-collapse"
+            :aria-label="settingStore.showToolbar ? $t('collapse') : $t('expand')"
+            :aria-expanded="settingStore.showToolbar"
+            @click="settingStore.showToolbar = !settingStore.showToolbar"
           >
-            <IconFluentChevronLeft20Filled
-              @click="settingStore.showToolbar = !settingStore.showToolbar"
-              :class="!settingStore.showToolbar && 'down'"
-              color="#999"
-              class="arrow"
-            />
-          </Tooltip>
+            <IconFluentChevronDown20Regular :class="{ 'rotate-180': !settingStore.showToolbar }" aria-hidden="true" />
+          </button>
         </div>
-        <div class="bottom">
-          <div class="flex justify-between items-center gap-2">
+        <div class="bottom" v-if="settingStore.showToolbar">
+          <div class="article-toolbar">
             <div class="stat">
               <div class="row">
                 <div class="num">{{ currentPractice.length }}次/{{ msToMinute(total(currentPractice, 'spend')) }}</div>
@@ -505,7 +507,7 @@ provide('currentPractice', currentPractice)
               <div class="row">
                 <div class="num center gap-1">
                   {{ statStore.total }}
-                  <Tooltip>
+                  <Tooltip help :aria-label="$t('help')">
                     <IconFluentQuestionCircle20Regular width="18" />
                     <template #reference>
                       <div>
@@ -525,8 +527,11 @@ provide('currentPractice', currentPractice)
               @update-speed="handleSpeedUpdate"
               @update-volume="handleVolumeUpdate"
             ></ArticleAudio>
-            <div class="flex flex-col items-center justify-center gap-1">
-              <div class="flex gap-2 center">
+            <div class="article-tool-actions">
+              <div class="article-tool-icons">
+                <NuxtLink to="/articles" class="practice-exit" :aria-label="$t('back_to_home')"
+                  ><IconFluentHome20Regular aria-hidden="true"
+                /></NuxtLink>
                 <SettingDialog type="article" />
 
                 <BaseIcon :title="`下一句(${settingStore.shortcutKeyMap[ShortcutKey.Next]})`" @click="skip">
@@ -575,148 +580,124 @@ provide('currentPractice', currentPractice)
 
   <EditSingleArticleModal v-model="showEditArticle" :article="editArticle" @save="saveArticle" />
 
-  <ConflictNotice v-if="showConflictNotice" />
+  <ConflictNotice2 v-model="showConflictNotice" />
 </template>
 
 <style scoped lang="scss">
 .footer {
-  width: var(--article-toolbar-width);
-  @apply bg-primary;
-
-  .bottom {
-    @apply relative w-full box-border rounded-lg bg-second shadow-lg z-2;
-    padding: 0.5rem var(--space);
-    border: 1px solid var(--color-item-border);
-
-    .stat {
-      margin-top: 0.5rem;
-      display: flex;
-      justify-content: space-around;
-      gap: var(--stat-gap);
-
-      .row {
-        @apply flex flex-col items-center gap-1 text-gray-500;
-
-        .num,
-        .name {
-          word-break: keep-all;
-          padding: 0 0.4rem;
-        }
-
-        .line {
-          height: 1px;
-          width: 100%;
-          background: var(--color-sub-gray);
-        }
-      }
-    }
-  }
-
-  .arrow {
-    cursor: pointer;
-    transition: all 0.5s;
-    transform: rotate(-90deg);
-    padding: 0.5rem;
-    font-size: 1.2rem;
-
-    &.down {
-      transform: rotate(90deg);
-    }
-  }
+  width: min(var(--article-toolbar-width), 68rem);
+  max-width: 100%;
 }
-
-@media (max-width: 768px) {
-  // 优化练习区域布局
-  .practice-article {
-    padding-top: 3rem; // 为固定标题留出空间
-  }
-
-  // 优化标题区域
-  .typing-article {
-    header {
-      position: fixed;
-      top: 4.5rem; // 避开顶部导航栏
-      left: 0;
-      right: 0;
-      z-index: 100;
-      background: var(--bg-color);
-      padding: 0.5rem 1rem;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-      margin-bottom: 0;
-
-      .title {
-        font-size: 1rem;
-        line-height: 1.4;
-        word-break: break-word;
-
-        .font-family {
-          font-size: 0.9rem;
-        }
-      }
-
-      .titleTranslate {
-        font-size: 0.8rem;
-        margin-top: 0.2rem;
-        opacity: 0.8;
-      }
-    }
-
-    .article-content {
-      margin-top: 2rem; // 为固定标题留出空间
-    }
-  }
-
+.footer-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+}
+.footer-collapse {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-inline: 0;
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-bottom: none;
+  border-radius: 0.75rem 0.75rem 0 0;
+  background: var(--color-card-bg);
+  color: var(--color-sub-text);
+  cursor: pointer;
+}
+.footer-collapse svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.bottom {
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--color-line);
+  border-radius: 1rem 1rem 0 0;
+  background: var(--color-second);
+}
+.article-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.stat .row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  min-width: 0;
+  font-size: 0.85rem;
+  color: var(--color-sub-text);
+}
+.stat .line {
+  height: 1px;
+  border: none;
+  background: var(--color-line);
+}
+.stat .name {
+  font-size: 0.75rem;
+}
+.article-tool-icons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+.practice-exit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-control);
+  color: var(--color-main-text);
+}
+.practice-exit svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+@media (max-width: 64rem) {
   .footer {
     width: 100%;
-
-    .bottom {
-      padding: 0.3rem 0.5rem 0.5rem 0.5rem;
-      border-radius: 0.4rem;
-
-      .stat {
-        margin-top: 0.3rem;
-        gap: 0.2rem;
-        flex-direction: row;
-        overflow-x: auto;
-
-        .row {
-          min-width: 3.5rem;
-          gap: 0.2rem;
-
-          .num {
-            font-size: 0.8rem;
-            font-weight: bold;
-          }
-
-          .name {
-            font-size: 0.7rem;
-          }
-        }
-      }
-
-      .flex.flex-col.items-center.justify-center.gap-1 {
-        .flex.gap-2.center {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 0.4rem;
-
-          .base-icon {
-            padding: 0.3rem;
-            font-size: 1rem;
-            min-height: 44px;
-            min-width: 44px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-          }
-        }
-      }
-    }
-
-    .arrow {
-      font-size: 1rem;
-      padding: 0.3rem;
-    }
+  }
+}
+@media (max-width: 40rem) {
+  .article-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+  .stat {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .article-tool-icons {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.3rem;
+  }
+  .article-tool-icons > :deep(*) {
+    width: 100%;
+    min-width: 0;
+  }
+  .article-tool-icons :deep(.icon-wrapper),
+  .practice-exit {
+    width: 100%;
+    min-height: 44px;
+    background: var(--color-third);
   }
 }
 </style>

@@ -1,8 +1,43 @@
-import {onDeactivated, onMounted, onUnmounted, watch, type WatchSource} from 'vue'
-import {emitter, EventKey} from '../utils/eventBus'
-import {useSettingStore} from '../stores'
-import {isMobile} from '../utils'
-import {Toast} from '@/base'
+import { onDeactivated, onMounted, onUnmounted, watch, type WatchSource } from 'vue'
+import { emitter, EventKey } from '../utils/eventBus'
+import { useSettingStore } from '../stores'
+import { isMobile } from '../utils'
+
+const keyboardSuspensions = new Set<symbol>()
+const nativeInputText = new WeakMap<InputEvent, string | null>()
+let hiddenInputOwners = 0
+const inputControls =
+  'input, textarea, select, [contenteditable="true"], [role="slider"], [role="option"], [role="combobox"], [role="menu"], [role="dialog"], [aria-haspopup="listbox"], [aria-haspopup="menu"]'
+const actionControls = 'button, a, [role="button"], [role="switch"]'
+
+export function suspendPracticeKeyboard() {
+  const token = Symbol()
+  keyboardSuspensions.add(token)
+  window.disableEventListener = true
+  return () => {
+    keyboardSuspensions.delete(token)
+    window.disableEventListener = keyboardSuspensions.size > 0
+  }
+}
+
+function resetPracticeInput(input: HTMLInputElement) {
+  // 保留一个可删除字符，让软键盘在连续退格时始终有原生编辑事件。
+  input.value = ' '
+  input.setSelectionRange(1, 1)
+}
+
+export function focusPracticeKeyboard() {
+  const input = document.getElementById('typing-listener') as HTMLInputElement
+  resetPracticeInput(input)
+  input.focus({ preventScroll: true })
+}
+
+function isPracticeControlEvent(event: KeyboardEvent) {
+  const target = event.target
+  if (!(target instanceof Element) || target.id === 'typing-listener') return false
+  if (target.closest(inputControls)) return true
+  return (event.key === 'Enter' || event.key === ' ') && Boolean(target.closest(actionControls))
+}
 
 const CODE_TO_CHAR: Record<string, string> = {
   ...Object.fromEntries('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c => [`Key${c}`, c.toLowerCase()])),
@@ -92,9 +127,6 @@ export function useEventListener(type: string, listener: EventListenerOrEventLis
   let cleanup: (() => void) | null = null
 
   const add = () => {
-    //chrome上，win的事件先触发，safari上input的事件先触发
-    const emitWindowsKeys = new Set()
-    const emitInputKeys = new Set()
     const cleanupFns: Array<() => void> = []
     const registerCleanup = (fn: () => void) => cleanupFns.push(fn)
 
@@ -116,13 +148,17 @@ export function useEventListener(type: string, listener: EventListenerOrEventLis
           input = document.createElement('input')
           input.id = 'typing-listener'
           input.type = 'text'
-          input.autofocus = true
+          input.lang = 'en'
+          input.inputMode = 'text'
+          input.enterKeyHint = 'next'
           input.autocomplete = 'off'
-          input.autocapitalize = 'off'
-          input.autocorrect = false
+          input.autocapitalize = 'none'
+          input.setAttribute('autocorrect', 'off')
+          input.setAttribute('writingsuggestions', 'false')
           input.spellcheck = false
           input.tabIndex = -1
-          input.setAttribute('aria-hidden', 'true')
+          input.setAttribute('aria-label', '练习输入')
+          resetPracticeInput(input)
           Object.assign(input.style, {
             position: 'fixed',
             top: '50vh',
@@ -138,13 +174,11 @@ export function useEventListener(type: string, listener: EventListenerOrEventLis
         if (!input.parentNode) {
           document.body.appendChild(input)
         }
-        setTimeout(() => {
-          input.focus()
-        }, 100)
         return input
       }
 
       const hiddenInput = ensureMobileInput()
+      hiddenInputOwners++
       let isComposing = false
 
       const createSyntheticEvent = (payload: { key: string; code?: string; keyCode: number }) => {
@@ -171,49 +205,55 @@ export function useEventListener(type: string, listener: EventListenerOrEventLis
         invokeListener(createSyntheticEvent(payload))
       }
 
+      const dispatchInputKey = (key: string) => {
+        const code = key === 'Backspace' ? 'Backspace' : charToCode(key)
+        const keyCode =
+          key === 'Backspace'
+            ? 8
+            : code === 'Space'
+              ? 32
+              : code.startsWith('Key')
+                ? code.charCodeAt(3)
+                : code.startsWith('Digit')
+                  ? code.charCodeAt(5)
+                  : 229
+        dispatchSyntheticKey({ key, code, keyCode })
+      }
+
       const handleCompositionStart = () => {
-        // console.log('handleCompositionStart',Date.now())
         isComposing = true
-        Toast.warning('请切换到英文输入')
       }
 
       const handleCompositionEnd = (event: CompositionEvent) => {
         isComposing = false
-        if (!event.data) {
-          hiddenInput.value = ' '
-          return
-        }
-        for (const char of event.data) {
-          const keyCode = char === ' ' ? 32 : char.toUpperCase().charCodeAt(0)
-          dispatchSyntheticKey({
-            key: char,
-            code: charToCode(char),
-            keyCode,
-          })
-        }
-        hiddenInput.value = ' '
+        for (const char of event.data) dispatchInputKey(char)
+        resetPracticeInput(hiddenInput)
+      }
+
+      const handleBeforeInput = (event: InputEvent) => {
+        if (isComposing || event.isComposing || !event.cancelable) return
+        if (event.inputType !== 'deleteContentBackward') return
+        event.preventDefault()
+        dispatchInputKey('Backspace')
+        resetPracticeInput(hiddenInput)
       }
 
       const handleInput = (event: InputEvent) => {
-        // console.log('handleInput',event,Date.now())
-        if (isComposing) return
-        const target = event.target as HTMLInputElement | null
-        if (!target) return
-        let char = ''
-        let keyCode = -1
-        if (event.inputType === 'deleteContentBackward') {
-          char = 'Backspace'
-          keyCode = 8
-        } else {
-          char = target?.value?.slice(-1) || (event as any).data?.slice(-1)
-          keyCode = char === ' ' ? 32 : char.toUpperCase().charCodeAt(0)
+        if (isComposing || event.isComposing) return
+        let text = nativeInputText.get(event)
+        if (text === undefined) {
+          const value = hiddenInput.value
+          text =
+            event.inputType === 'deleteContentBackward' || !value
+              ? null
+              : value.startsWith(' ')
+                ? value.slice(1)
+                : value
+          nativeInputText.set(event, text)
         }
-        if (emitWindowsKeys.has(char)) return
-        // console.log('handleInput', Date.now(), emitWindowsKeys)
-        emitInputKeys.add(char)
-        setTimeout(() => emitInputKeys.delete(char), 30)
-        dispatchSyntheticKey({ key: char, code: charToCode(char), keyCode })
-        target.value = ' '
+        if (text === null) dispatchInputKey('Backspace')
+        else for (const char of text) dispatchInputKey(char)
+        resetPracticeInput(hiddenInput)
       }
 
       const handleFocusRequest = (event: MouseEvent | TouchEvent) => {
@@ -222,27 +262,39 @@ export function useEventListener(type: string, listener: EventListenerOrEventLis
         if (!window.location.pathname.includes('/practice')) return
         const typingWord = target.closest('#PracticeArea')
         if (!typingWord) return
-        if (target.closest('input, textarea, select, [contenteditable="true"]')) return false
-        if (!getSelectedText()) {
-          window.setTimeout(() => hiddenInput.focus(), 160)
-        }
+        if (target.closest(`${inputControls}, ${actionControls}`)) return false
+        if (!getSelectedText() && document.activeElement !== hiddenInput) focusPracticeKeyboard()
       }
 
       const windowListener = (e: KeyboardEvent) => {
-        // if (e.code in CODE_TO_CHAR && !e.ctrlKey && !e.metaKey) return
-        // return
-        // console.log('windowListener', Date.now(), e)
-        if (e.key === 'Process') {
-          // @ts-ignore
-          // e.key = CODE_TO_CHAR[e.code]
-          //todo 这里不能直接设置值，会报错，后续可以用合成事件优化
+        const plainKey = !e.ctrlKey && !e.metaKey && !e.altKey
+        if (
+          e.target === hiddenInput &&
+          plainKey &&
+          (e.isComposing ||
+            (e.keyCode === 229 && e.key !== 'Enter') ||
+            e.key === 'Process' ||
+            e.key === 'Unidentified' ||
+            e.key === 'Backspace' ||
+            e.key === 'Delete' ||
+            e.key.length === 1)
+        ) {
+          // 聚焦练习输入时只消费原生编辑事件，不按 key/code 或时间窗口去重。
           return
         }
-        if (emitInputKeys.has(e.key)) return
-        // console.log('windowListener', Date.now(), emitInputKeys)
-        invokeListener(e)
-        emitWindowsKeys.add(e.key)
-        setTimeout(() => emitWindowsKeys.delete(e.key), 30)
+        if (e.key === 'Process') return
+        if (
+          e.key === 'Enter' &&
+          document.activeElement === hiddenInput &&
+          window.matchMedia('(pointer: coarse)').matches &&
+          plainKey &&
+          !e.shiftKey
+        ) {
+          e.preventDefault()
+          dispatchSyntheticKey({ key: ' ', code: 'Space', keyCode: 32 })
+        } else {
+          invokeListener(e)
+        }
       }
 
       hiddenInput.addEventListener('compositionstart', handleCompositionStart)
@@ -250,6 +302,9 @@ export function useEventListener(type: string, listener: EventListenerOrEventLis
 
       hiddenInput.addEventListener('compositionend', handleCompositionEnd)
       registerCleanup(() => hiddenInput.removeEventListener('compositionend', handleCompositionEnd))
+
+      hiddenInput.addEventListener('beforeinput', handleBeforeInput, { capture: true })
+      registerCleanup(() => hiddenInput.removeEventListener('beforeinput', handleBeforeInput, { capture: true }))
 
       hiddenInput.addEventListener('input', handleInput, { capture: true })
       registerCleanup(() => hiddenInput.removeEventListener('input', handleInput, { capture: true }))
@@ -263,7 +318,10 @@ export function useEventListener(type: string, listener: EventListenerOrEventLis
       window.addEventListener(type, windowListener, { capture: true })
       registerCleanup(() => window.removeEventListener(type, windowListener, { capture: true }))
 
-      registerCleanup(() => hiddenInput.remove())
+      registerCleanup(() => {
+        hiddenInputOwners--
+        if (!hiddenInputOwners) hiddenInput.remove()
+      })
     } else {
       const windowListener = (event: Event) => invokeListener(event as KeyboardEvent)
       window.addEventListener(type, windowListener, { capture: true })
@@ -318,69 +376,47 @@ export function useStartKeyboardEventListener() {
   const settingStore = useSettingStore()
 
   useEventListener('keydown', (e: KeyboardEvent) => {
-    // console.log('keydown', e)
-    // debugger
-    //解决无法复制、全选的问题
+    if (window.disableEventListener || isPracticeControlEvent(e)) return
+    // 保留浏览器的复制、全选和书签快捷键。
     if ((e.ctrlKey || e.metaKey) && ['KeyC', 'KeyA', 'KeyD'].includes(e.code)) return
-    if (!window?.disableEventListener) {
-      let shortcutKey = getShortcutKey(e)
-      // console.log('shortcutKey', shortcutKey)
-
-      let shortcutEvent = []
-      for (let [k, v] of Object.entries(settingStore.shortcutKeyMap)) {
-        if (v === shortcutKey) {
-          // console.log('快捷键', k,emitter.all.has(k))
-          //必须是已监听的事件，才拦截并触发
-          //因为在自测时，才会监听 1234 四个键，平时如果也拦截会导致无法输入1234
-          if (emitter.all.has(k) && emitter.all.get(k)?.length) {
-            shortcutEvent.push(k)
-          }
-        }
-      }
-      // console.log('shortcutEvent', shortcutEvent, settingStore.shortcutKeyMap, emitter.all)
-      if (shortcutEvent.length > 0) {
-        e.preventDefault()
-        shortcutEvent.map(s => emitter.emit(s, e))
-      } else {
-        // 非英文模式下，输入区域的 keyCode 均为 229时，
-        if (
-          ((e.keyCode >= 65 && e.keyCode <= 90) ||
-            (e.keyCode >= 48 && e.keyCode <= 57) ||
-            (e.keyCode >= 96 && e.keyCode <= 105) ||
-            // 空格键已经在上面处理过了
-            e.code === 'Slash' ||
-            e.code === 'Quote' ||
-            e.code === 'Comma' ||
-            e.code === 'BracketLeft' ||
-            e.code === 'BracketRight' ||
-            e.code === 'Period' ||
-            e.code === 'Minus' ||
-            e.code === 'Equal' ||
-            e.code === 'Semicolon' ||
-            e.code === 'Backspace' ||
-            e.code === 'Space' ||
-            // || e.code === 'Backquote'
-            e.keyCode === 229) &&
-          //当按下功能键时，不阻止事件传播
-          !e.ctrlKey &&
-          !e.altKey
-        ) {
-          if (isMobile() && e.keyCode === 229 && e.key === 'Unidentified') {
-            // 安卓软键盘在keydown阶段不会提供字符，等待input/composition事件来派发实际输入
-            return
-          }
-          e.preventDefault()
-          emitter.emit(EventKey.onTyping, e)
-        } else {
-          emitter.emit(EventKey.keydown, e)
-        }
-      }
+    const shortcutKey = getShortcutKey(e)
+    const shortcutEvents = []
+    for (const [key, value] of Object.entries(settingStore.shortcutKeyMap)) {
+      if (value === shortcutKey && emitter.all.get(key)?.length) shortcutEvents.push(key)
+    }
+    if (shortcutEvents.length) {
+      e.preventDefault()
+      for (const key of shortcutEvents) emitter.emit(key, e)
+    } else if (
+      ((e.keyCode >= 65 && e.keyCode <= 90) ||
+        (e.keyCode >= 48 && e.keyCode <= 57) ||
+        (e.keyCode >= 96 && e.keyCode <= 105) ||
+        e.code === 'Slash' ||
+        e.code === 'Quote' ||
+        e.code === 'Comma' ||
+        e.code === 'BracketLeft' ||
+        e.code === 'BracketRight' ||
+        e.code === 'Period' ||
+        e.code === 'Minus' ||
+        e.code === 'Equal' ||
+        e.code === 'Semicolon' ||
+        e.code === 'Backspace' ||
+        e.code === 'Space' ||
+        e.keyCode === 229) &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey
+    ) {
+      if (isMobile() && e.keyCode === 229 && e.key === 'Unidentified') return
+      e.preventDefault()
+      if (e.target instanceof Element && e.target.closest(actionControls)) focusPracticeKeyboard()
+      emitter.emit(EventKey.onTyping, e)
+    } else {
+      emitter.emit(EventKey.keydown, e)
     }
   })
   useEventListener('keyup', (e: KeyboardEvent) => {
-    if (!window?.disableEventListener) {
-      emitter.emit(EventKey.keyup, e)
-    }
+    if (!window.disableEventListener) emitter.emit(EventKey.keyup, e)
   })
 }
 
@@ -403,15 +439,18 @@ export function useOnKeyboardEventListener(onKeyDown: (e: KeyboardEvent) => void
 //因为如果用useStartKeyboardEventListener局部变量控制，当出现多个hooks时就不行了，所以用全局变量来控制
 export function useDisableEventListener(watchVal: WatchSource<unknown>) {
   if (typeof window === 'undefined') return
+  let release: (() => void) | undefined
   watch(
     watchVal,
-    n => {
-      window.disableEventListener = Boolean(n)
+    value => {
+      if (value) {
+        if (!release) release = suspendPracticeKeyboard()
+      } else {
+        release?.()
+        release = undefined
+      }
     },
     { immediate: true }
   )
-
-  onUnmounted(() => {
-    window.disableEventListener = false
-  })
+  onUnmounted(() => release?.())
 }

@@ -1,15 +1,10 @@
 <template>
   <label class="checkbox" :class="{ 'is-disabled': disabled }" @click.stop>
-    <input
-      type="checkbox"
-      :checked="modelValue"
-      :disabled="disabled"
-      @change="change"
-    />
+    <input type="checkbox" :checked="modelValue" :disabled="disabled" @change="change" />
     <span class="checkbox-box">
       <span class="checkbox-inner"></span>
     </span>
-    <span class="checkbox-label"><slot/></span>
+    <span class="checkbox-label"><slot /></span>
   </label>
 </template>
 
@@ -18,8 +13,8 @@ defineProps({
   modelValue: Boolean,
   disabled: {
     type: Boolean,
-    default: false
-  }
+    default: false,
+  },
 })
 
 const emit = defineEmits(['update:modelValue', 'click', 'onChange'])
@@ -32,13 +27,23 @@ function change($event) {
 
 <style lang="scss" scoped>
 .checkbox {
+  position: relative;
   display: inline-flex;
   align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
   cursor: pointer;
   user-select: none;
 
   input {
-    display: none;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
   }
 
   .checkbox-box {
@@ -49,7 +54,8 @@ function change($event) {
     border-radius: 0.45rem;
     background-color: var(--color-input-bg);
     margin-right: 8px;
-    transition: all 0.15s;
+    flex-shrink: 0;
+    transition: background-color 0.15s;
 
     .checkbox-inner {
       position: absolute;
@@ -57,11 +63,16 @@ function change($event) {
       left: 3px;
       width: 10px;
       height: 10px;
-      background-color: #163500;
+      background-color: var(--color-accent-ink);
       opacity: 0;
       transition: opacity 0.15s;
       border-radius: 0.2rem;
     }
+  }
+
+  input:focus-visible + .checkbox-box {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 3px;
   }
 
   input:checked + .checkbox-box {
@@ -79,7 +90,7 @@ function change($event) {
 
   .checkbox-label {
     font-size: 14px;
-    color: #606266;
+    color: var(--color-main-text);
   }
 
   &.is-disabled {
@@ -87,8 +98,8 @@ function change($event) {
     opacity: 0.6;
 
     .checkbox-box {
-      border-color: #e4e7ed;
-      background-color: #f5f7fa;
+      border-color: var(--color-line);
+      background-color: var(--color-third);
     }
   }
 }

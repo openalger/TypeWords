@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
-import { Radio, RadioGroup } from '@/base'
+import { MiniDialog, Radio, RadioGroup } from '@/base'
 import { useBaseStore } from '@/core/stores/base.ts'
 
 const store = useBaseStore()
@@ -20,14 +20,6 @@ const getGroupWordCount = (groupIndex: number) => {
     return totalLength % perDay
   }
   return perDay
-}
-
-const handleMouseEnter = () => {
-  isVisible.value = true
-}
-
-const handleMouseLeave = () => {
-  isVisible.value = false
 }
 
 // 当弹框显示时，自动滚动到选中的item
@@ -66,14 +58,11 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="relative z-999" @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave">
-    <div
-      class="pt-2 left-1/2 -transform-translate-x-1/2 absolute z-999 top-full transition-all duration-300"
-      :class="{
-        'opacity-0 scale-95 pointer-events-none': !isVisible,
-        'opacity-100 scale-100 pointer-events-auto': isVisible,
-      }"
-    >
+  <div class="relative">
+    <button type="button" class="target" :aria-expanded="isVisible" @click.stop="isVisible = !isVisible">
+      第{{ store.currentGroup }}组
+    </button>
+    <MiniDialog v-model="isVisible" width="18rem">
       <RadioGroup :model-value="store.currentGroup">
         <div class="card-white">
           <div ref="scrollContainer" class="max-h-70 overflow-y-auto space-y-2">
@@ -83,7 +72,11 @@ const emit = defineEmits<{
               :class="{
                 'bg-card-active!': value === store.currentGroup,
               }"
-              @click="emit('click', value)"
+              role="button"
+              tabindex="0"
+              @keydown.enter.prevent="(emit('click', value), (isVisible = false))"
+              @keydown.space.prevent="(emit('click', value), (isVisible = false))"
+              @click="(emit('click', value), (isVisible = false))"
               v-for="value in store.groupLength"
               :key="value"
             >
@@ -93,23 +86,20 @@ const emit = defineEmits<{
           </div>
         </div>
       </RadioGroup>
-    </div>
-    <div class="target">第{{ store.currentGroup }}组</div>
+    </MiniDialog>
   </div>
 </template>
 
 <style scoped lang="scss">
 .target {
-  padding: 0.2rem 0.5rem;
-  border-radius: 0.3rem;
+  min-height: 44px;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-card-bg);
+  color: var(--color-main-text);
   cursor: pointer;
-  transition: all 0.3s;
-  text-decoration: underline dashed gray;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.3rem;
-  &:hover {
-    text-decoration: underline dashed transparent;
-    background: var(--color-icon-hightlight);
-  }
+  font: inherit;
+  white-space: nowrap;
 }
 </style>

@@ -402,8 +402,8 @@ function minusStartTime(val: Sentence) {
         :placeholder="$t('please_paste_original')"
         :autosize="false"
       />
-      <div class="justify-end items-center flex">
-        <Tooltip>
+      <div class="justify-end items-center flex flex-wrap gap-2">
+        <Tooltip help :aria-label="$t('help')">
           <IconFluentQuestionCircle20Regular class="mr-3" width="20" />
           <template #reference>
             <div>
@@ -449,7 +449,7 @@ function minusStartTime(val: Sentence) {
         :placeholder="$t('please_fill_translation')"
         :autosize="false"
       />
-      <div class="justify-between items-center flex">
+      <div class="justify-between items-center flex flex-wrap gap-2">
         <div class="flex gap-space items-center w-50" v-if="false">
           <BaseButton @click="startNetworkTranslate" :loading="progress !== 0 && progress !== 100"
             >{{ $t('translate') }}
@@ -460,8 +460,8 @@ function minusStartTime(val: Sentence) {
           {{ progress }}%
         </div>
         <div></div>
-        <div class="flex items-center">
-          <Tooltip>
+        <div class="flex items-center flex-wrap gap-2">
+          <Tooltip help :aria-label="$t('help')">
             <IconFluentQuestionCircle20Regular class="mr-3" width="20" />
             <template #reference>
               <div>
@@ -589,7 +589,7 @@ function minusStartTime(val: Sentence) {
               {{ $t('translation_complete') }}
             </div>
           </div>
-          <div>
+          <div class="flex gap-2 flex-wrap">
             <BaseButton @click="save('save')">{{ $t('save') }}</BaseButton>
             <BaseButton v-if="type === 'batch'" @click="save('saveAndNext')">{{ $t('save_and_next') }}</BaseButton>
           </div>
@@ -604,7 +604,7 @@ function minusStartTime(val: Sentence) {
       @close="showEditAudioDialog = false"
       @ok="saveLrcPosition"
     >
-      <div class="p-4 pt-0 color-main w-150 flex flex-col gap-2">
+      <div class="editor-controls p-4 pt-0 color-main w-150 flex flex-col gap-2">
         <div class="">
           {{ $t('audio_timeline_tutorial') }}
         </div>
@@ -673,7 +673,7 @@ function minusStartTime(val: Sentence) {
     </Dialog>
 
     <Dialog :title="$t('audio_management')" v-model="showAudioDialog" :footer="false" @close="showAudioDialog = false">
-      <div class="p-4 pt-0 color-main w-150 flex flex-col gap-2">
+      <div class="editor-controls p-4 pt-0 color-main w-150 flex flex-col gap-2">
         <div class="">
           {{ $t('audio_upload_notice') }}
         </div>
@@ -721,6 +721,8 @@ function minusStartTime(val: Sentence) {
   color: var(--color-article);
   height: 100%;
   width: 100%;
+  min-width: 0;
+  min-height: 0;
   box-sizing: border-box;
   display: flex;
   gap: var(--space);
@@ -731,6 +733,8 @@ function minusStartTime(val: Sentence) {
 .row {
   flex: 7;
   width: 33%;
+  min-width: 0;
+  min-height: 0;
   //height: 100%;
   display: flex;
   flex-direction: column;
@@ -801,12 +805,12 @@ function minusStartTime(val: Sentence) {
   }
 }
 
-
-@media (max-width: 768px) {
+@media (max-width: 64rem) {
   .content {
     flex-direction: column;
     padding: 0.5rem;
     gap: 1rem;
+    height: auto;
 
     .row {
       width: 100%;
@@ -914,4 +918,9 @@ function minusStartTime(val: Sentence) {
     }
   }
 }
+@media (max-width: 64rem) {
+  .editor-controls .flex { flex-wrap: wrap; }
+  .editor-controls .flex-1 { min-width: 0; }
+}
+
 </style>

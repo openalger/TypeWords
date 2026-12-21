@@ -279,6 +279,24 @@ function onPointerUp() {
   unbindDragListeners()
 }
 
+function onThumbKeydown(event: KeyboardEvent, target: 'single' | 'start' | 'end') {
+  if (props.disabled || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return
+  event.preventDefault()
+  const current = target === 'single' ? singleValue.value : rangeValue.value[target === 'start' ? 0 : 1]
+  const value =
+    event.key === 'Home'
+      ? safeMin.value
+      : event.key === 'End'
+        ? safeMax.value
+        : current + (event.key === 'ArrowRight' || event.key === 'ArrowUp' ? safeStep.value : -safeStep.value)
+  if (target === 'single') commitValue(value, target)
+  else {
+    const next: [number, number] = [...rangeValue.value]
+    next[target === 'start' ? 0 : 1] = value
+    commitValue(next, target)
+  }
+}
+
 function onInputNumber(value: number | string | null) {
   commitValue(Number(value) || safeMin.value, 'single')
 }
@@ -297,14 +315,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="w-full flex items-start gap-3">
-    <div class="flex-1">
-      <div
-        ref="sliderRef"
-        class="custom-slider"
-        :class="{ 'is-disabled': disabled }"
-        @pointerdown="onTrackPointerDown"
-      >
+  <div class="w-full flex items-start gap-3 min-w-0 flex-wrap">
+    <div class="flex-1 min-w-0">
+      <div ref="sliderRef" class="custom-slider" :class="{ 'is-disabled': disabled }" @pointerdown="onTrackPointerDown">
         <div class="custom-slider__track"></div>
         <div
           class="custom-slider__fill"
@@ -315,8 +328,10 @@ onBeforeUnmount(() => {
         <div
           class="custom-slider__thumb"
           :style="{ left: valueToPercent(range ? rangeValue[0] : singleValue) + '%' }"
-          tabindex="0"
+          :tabindex="disabled ? -1 : 0"
           role="slider"
+          :aria-label="$attrs['aria-label'] || (range ? 'Range start' : 'Value')"
+          @keydown="onThumbKeydown($event, range ? 'start' : 'single')"
           :aria-valuemin="safeMin"
           :aria-valuemax="safeMax"
           :aria-valuenow="range ? rangeValue[0] : singleValue"
@@ -327,8 +342,10 @@ onBeforeUnmount(() => {
           v-if="range"
           class="custom-slider__thumb"
           :style="{ left: valueToPercent(rangeValue[1]) + '%' }"
-          tabindex="0"
+          :tabindex="disabled ? -1 : 0"
           role="slider"
+          aria-label="Range end"
+          @keydown="onThumbKeydown($event, 'end')"
           :aria-valuemin="safeMin"
           :aria-valuemax="safeMax"
           :aria-valuenow="rangeValue[1]"
@@ -358,7 +375,8 @@ onBeforeUnmount(() => {
 .custom-slider {
   position: relative;
   width: 100%;
-  height: 24px;
+  height: 44px;
+  min-width: 0;
   user-select: none;
   touch-action: none;
   cursor: pointer;
@@ -410,10 +428,14 @@ onBeforeUnmount(() => {
     transition: box-shadow 0.2s;
     z-index: 1;
 
-    &:focus {
-      outline: none;
-      box-shadow: 0 0 0 4px var(--color-accent-ring);
-      cursor: grabbing;
+    &::before {
+      content: '';
+      position: absolute;
+      inset: -13px;
+    }
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 3px;
     }
   }
 }
@@ -421,7 +443,7 @@ onBeforeUnmount(() => {
 .slider-value {
   width: 4rem;
   padding-left: 0.5rem;
-  line-height: 24px;
+  line-height: 44px;
   white-space: nowrap;
 }
 

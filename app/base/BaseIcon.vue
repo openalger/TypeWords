@@ -8,19 +8,23 @@ defineProps<{
   noBg?: boolean
 }>()
 
+defineOptions({ inheritAttrs: false })
 const emit = defineEmits(['click'])
 </script>
 
 <template>
   <Tooltip :title="title">
-    <div
+    <button
+      type="button"
       v-bind="$attrs"
-      @click="e => !disabled && emit('click', e)"
+      :aria-label="title || $attrs['aria-label']"
+      :disabled="disabled"
+      @click="e => emit('click', e)"
       class="icon-wrapper"
       :class="{ disabled, noBg, active }"
     >
       <slot />
-    </div>
+    </button>
   </Tooltip>
 </template>
 
@@ -28,8 +32,13 @@ const emit = defineEmits(['click'])
 $w: 1.25rem;
 .icon-wrapper {
   cursor: pointer;
-  width: 2.2rem;
-  height: 2.2rem;
+  width: var(--control-height);
+  height: var(--control-height);
+  flex-shrink: 0;
+  box-sizing: border-box;
+  padding: 0;
+  border: none;
+  color: var(--color-main-text);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -41,6 +50,15 @@ $w: 1.25rem;
 
   &:hover:not(.disabled, .noBg) {
     background: var(--color-third);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+
+  &:active:not(:disabled) {
+    background: var(--color-accent-soft);
   }
 
   &.disabled {

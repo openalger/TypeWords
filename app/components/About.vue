@@ -5,15 +5,15 @@ import WeChat from '@/components/channel-icons/WeChat.vue'
 </script>
 
 <template>
-  <h1>{{ APP_NAME }}</h1>
-  <div class="w-full max-w-120">
+  <h1 class="page-title">{{ APP_NAME }}</h1>
+  <div class="about-content">
     <p class="text-xl">
       {{ $t('about_thanks') }}
     </p>
     <p>
       {{ $t('github_address') }}<a :href="GITHUB" target="_blank">{{ GITHUB }}</a>
     </p>
-    <div class="flex flex-col gap-2 mt-20">
+    <div class="about-links">
       <div class="">常见问题： <RouterLink to="/help">常见问题解答</RouterLink></div>
       <div class="flex items-center">{{ $t('about_wechat_feedback') }}<WeChat /></div>
       <div class="">
@@ -28,4 +28,26 @@ import WeChat from '@/components/channel-icons/WeChat.vue'
   </div>
 </template>
 
-<style scoped lang="scss"></style>
+<style scoped lang="scss">
+.about-content {
+  width: 100%;
+  max-width: 40rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+.about-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin-top: 2rem;
+}
+.about-links > div {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.about-content a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+</style>

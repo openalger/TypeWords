@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, useAttrs, watch, computed, onUnmounted } from 'vue'
+import { ref, useAttrs, watch, computed } from 'vue'
 import Close from './icon/Close.vue'
 import { useDisableEventListener } from '@/core/hooks/event'
 
+defineOptions({ inheritAttrs: false })
 const props = defineProps({
   modelValue: [String, Number],
   placeholder: String,
@@ -51,7 +52,7 @@ const inputType = computed(() => {
   if (props.type === 'password') {
     return passwordVisible.value ? 'text' : 'password'
   }
-  return props.type
+  return props.type === 'code' ? 'text' : props.type
 })
 
 const togglePasswordVisibility = () => {
@@ -103,7 +104,7 @@ const onSearch = () => {
 
 const vFocus = {
   mounted: (el, bind) => {
-    if (bind.value) {
+    if (bind.value && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
       el.focus()
       setTimeout(() => (focus = true))
     }
@@ -115,7 +116,8 @@ const vFocus = {
   <div
     class="base-input"
     ref="inputEl"
-    :class="{ 'is-disabled': disabled, error: props.error, focus, [`base-input--${size}`]: true }"
+    :class="[attrs.class, { 'is-disabled': disabled, error: props.error, focus, [`base-input--${size}`]: true }]"
+    :style="attrs.style"
   >
     <slot name="subfix"></slot>
     <!-- PreIcon slot -->
@@ -132,6 +134,9 @@ const vFocus = {
       :type="inputType"
       :placeholder="placeholder"
       :disabled="disabled"
+      :required="required"
+      :aria-invalid="error || undefined"
+      :aria-label="attrs['aria-label'] || placeholder"
       :value="inputValue"
       @input="onInput"
       @change="onChange"
@@ -143,24 +148,36 @@ const vFocus = {
       :maxlength="maxLength"
     />
     <slot name="prefix"></slot>
-    <Close v-if="clearable && inputValue && !disabled" @click="clearInput" />
-    <IconFluentSearch20Regular
+    <button
+      v-if="clearable && inputValue && !disabled"
+      type="button"
+      class="input-action"
+      :aria-label="$t('clear_input')"
+      @click="clearInput"
+    >
+      <Close />
+    </button>
+    <button
       v-if="searchable && !disabled"
-      class="search-toggle"
-      :class="{ 'is-loading': searchLoading }"
-      title="搜索"
+      type="button"
+      class="input-action search-toggle"
+      :disabled="searchLoading"
+      :aria-label="$t('search')"
       @click="onSearch"
-    />
-    <!-- Password visibility toggle -->
-    <div
+    >
+      <IconFluentSearch20Regular />
+    </button>
+    <button
       v-if="type === 'password' && !disabled"
-      class="password-toggle"
+      type="button"
+      class="input-action password-toggle"
       @click="togglePasswordVisibility"
-      :title="passwordVisible ? '隐藏密码' : '显示密码'"
+      :aria-label="passwordVisible ? '隐藏密码' : '显示密码'"
+      :aria-pressed="passwordVisible"
     >
       <IconFluentEye16Regular v-if="!passwordVisible" />
       <IconFluentEyeOff16Regular v-else />
-    </div>
+    </button>
   </div>
 </template>
 
@@ -170,6 +187,8 @@ const vFocus = {
   display: inline-flex;
   box-sizing: border-box;
   width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
   border: 2px solid var(--color-input-border);
   border-radius: 0.85rem;
   padding: 0.25rem 0.65rem;
@@ -209,13 +228,15 @@ const vFocus = {
   }
 
   &.error {
-    border-color: #f43f5e;
-    background: rgba(244, 63, 94, 0.06);
+    border-color: var(--color-red-strong);
+    background: var(--color-red-soft);
   }
 
-  &.focus {
-    border-color: var(--color-accent);
-    box-shadow: 0 0 0 3px var(--color-accent-ring);
+  &.focus,
+  &:focus-within {
+    border-color: var(--focus-ring);
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
   }
 
   &:disabled {
@@ -251,7 +272,7 @@ const vFocus = {
     outline: none;
     border: none;
     box-sizing: border-box;
-    transition: all 0.15s ease;
+    transition: color 0.15s ease;
     height: 1.5rem;
     color: var(--color-input-color);
     background: transparent;
@@ -259,13 +280,16 @@ const vFocus = {
     min-width: 0;
   }
 
-  .password-toggle,
-  .search-toggle {
+  .input-action {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 1.5rem;
-    height: 1.5rem;
+    flex-shrink: 0;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: none;
+    background: transparent;
     margin-left: 0.25rem;
     border-radius: 0.4rem;
     cursor: pointer;
@@ -280,9 +304,30 @@ const vFocus = {
       background: var(--color-third);
     }
 
-    &.is-loading {
+    &:disabled {
       opacity: 0.4;
-      pointer-events: none;
+      cursor: not-allowed;
+    }
+
+    :deep(svg) {
+      width: 1.1rem;
+      height: 1.1rem;
+    }
+  }
+}
+
+@media (pointer: coarse) {
+  .base-input {
+    padding-block: 0;
+
+    .inner {
+      min-height: 44px;
+      font-size: 1rem;
+    }
+
+    .input-action {
+      width: 44px;
+      height: 44px;
     }
   }
 }

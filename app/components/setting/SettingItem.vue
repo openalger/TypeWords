@@ -34,16 +34,20 @@ defineProps<{
 .setting-item__main {
   display: flex;
   align-items: center;
-  gap: 2rem;
+  gap: 1.25rem;
   width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
 }
 
 .setting-item__label {
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
-  min-width: 12rem;
-  max-width: 18rem;
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   line-height: 1.45;
   color: var(--color-main-text);
 }
@@ -60,12 +64,19 @@ defineProps<{
 }
 
 .setting-item__control {
-  flex: 1;
+  flex: 1 1 10rem;
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   justify-content: flex-end;
   align-items: center;
   gap: var(--space);
   flex-wrap: wrap;
+
+  > :deep(*) {
+    max-width: 100%;
+    min-width: 0;
+  }
 }
 
 .setting-item__desc {
@@ -76,7 +87,7 @@ defineProps<{
 
 @media (max-width: 1024px) {
   .setting-item__label {
-    min-width: 10rem;
+    min-width: 0;
   }
 }
 
@@ -90,6 +101,10 @@ defineProps<{
     flex-direction: column;
     align-items: flex-start;
     gap: 0.6rem;
+
+    > * {
+      flex-basis: auto;
+    }
   }
 
   .setting-item__label {

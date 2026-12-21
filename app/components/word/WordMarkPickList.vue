@@ -117,8 +117,8 @@ watch(paintMode, resetChooseAll)
       操作说明：先选择分类，再点击单词进行标记。再次点击相同分类可取消，切换分类后点击可直接改标。
       <div class="font-bold">未标记和标为“不认识”的单词将进入后续练习。</div>
     </div>
-    <div class="flex items-center justify-between">
-      <div class="flex items-center gap-2">
+    <div class="flex items-center justify-between flex-wrap gap-2">
+      <div class="flex items-center flex-wrap gap-2">
         <div>当前标记:</div>
         <button
           v-for="mode in ['know', 'unknown', 'mastered'] as const"
@@ -141,8 +141,11 @@ watch(paintMode, resetChooseAll)
       <div
         v-for="(item, index) in words"
         :key="index"
-        role="listitem"
+        role="button"
+        tabindex="0"
         class="word-chip"
+        @keydown.enter.prevent="onWordClick(index)"
+        @keydown.space.prevent="onWordClick(index)"
         :class="rowClass(index)"
         @click="onWordClick(index)"
       >
@@ -158,7 +161,8 @@ watch(paintMode, resetChooseAll)
 
 <style scoped lang="scss">
 .word-mark-pick-list {
-  max-height: calc(100vh - 12rem);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .mode-btn {
@@ -168,7 +172,9 @@ watch(paintMode, resetChooseAll)
   background: var(--color-bg-soft, transparent);
   cursor: pointer;
   color: var(--color-main-text);
-  @apply text-xl;
+  min-height: 44px;
+  white-space: nowrap;
+  font-size: 1rem;
   &.active {
     font-weight: 600;
     border-color: var(--el-color-primary, #646cff);
@@ -207,7 +213,9 @@ watch(paintMode, resetChooseAll)
   gap: 0.2rem;
   flex: 0 1 auto;
   max-width: 100%;
-  padding: 0.3rem 0.5rem;
+  padding: 0.6rem 0.75rem;
+  min-height: 44px;
+  box-sizing: border-box;
   border-radius: 0.375rem;
   border: 1px solid var(--color-border, #37415133);
   cursor: pointer;

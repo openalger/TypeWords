@@ -14,13 +14,14 @@ import { useRuntimeStore } from '@/core/stores/runtime'
 import { useSettingStore } from '@/core/stores/setting'
 import { getDefaultArticle, getDefaultWord } from '@/core/types'
 import type { Article, ArticleWord, Sentence, Word } from '@/core/types'
-import { _dateFormat, _nextTick, isMobile, msToHourMinute, total, debounce } from '@/core/utils'
+import { _dateFormat, _nextTick, msToHourMinute, total, debounce } from '@/core/utils'
 import { emitter, EventKey, useEvents } from '@/core/utils/eventBus'
 import ContextMenu from '@imengyu/vue3-context-menu'
 import '@imengyu/vue3-context-menu/lib/vue3-context-menu.css'
 import nlp from 'compromise/three'
 import { nanoid } from 'nanoid'
 import { inject, onMounted, onUnmounted, watch } from 'vue'
+import { useMediaQuery } from '@vueuse/core'
 
 import { usePracticeArticlePersistence } from '@/core/composables/usePracticePersistence'
 import { PracticeArticleWordType, ShortcutKey } from '@/core/types'
@@ -65,7 +66,6 @@ const emit = defineEmits<{
 }>()
 
 let typeArticleRef = $ref<HTMLInputElement>()
-let mobileInputRef = $ref<HTMLInputElement>()
 let articleWrapperRef = $ref<HTMLInputElement>(null)
 let sectionIndex = $ref(0)
 let sentenceIndex = $ref(0)
@@ -99,7 +99,8 @@ const settingStore = useSettingStore()
 const statStore = usePracticeStore()
 const runtimeStore = useRuntimeStore()
 const articlePersistence = usePracticeArticlePersistence()
-const isMob = isMobile()
+const mobileLayout = useMediaQuery('(max-width: 64rem), (pointer: coarse)', { ssrWidth: 1024 })
+const isMob = $computed(() => mobileLayout.value)
 
 const savePracticeData = async () => {
   if (runtimeStore.globalLoading || isEnd) return
@@ -188,7 +189,6 @@ async function init() {
     if (isNameWord()) next()
   })
   checkTranslateLocation().then(() => checkCursorPosition())
-  focusMobileInput()
 }
 
 function checkCursorPosition(a = sectionIndex, b = sentenceIndex, c = wordIndex) {
@@ -263,42 +263,6 @@ function checkTranslateLocation() {
   })
 }
 
-function focusMobileInput() {
-  if (!isMob) return
-  mobileInputRef?.focus()
-}
-
-function processMobileCharacter(char: string) {
-  if (!char) return
-  const code = char === ' ' ? 'Space' : char === '\n' ? 'Enter' : `Key${char.toUpperCase()}`
-  const fakeEvent = {
-    key: char,
-    code,
-    preventDefault() {},
-    stopPropagation() {},
-  } as unknown as KeyboardEvent
-  onTyping(fakeEvent)
-}
-
-function handleMobileInput(event: Event) {
-  if (!isMob) return
-  const target = event.target as HTMLInputElement
-  const value = target?.value ?? ''
-  if (!value) return
-  for (const char of value) {
-    processMobileCharacter(char)
-  }
-  target.value = ''
-}
-
-function handleMobileBeforeInput(event: InputEvent) {
-  if (!isMob) return
-  if (event.inputType === 'deleteContentBackward') {
-    event.preventDefault()
-    del()
-  }
-}
-
 const normalize = (s: string) => s.toLowerCase().trim()
 const namePatterns = $computed(() => {
   return Array.from(
@@ -363,7 +327,6 @@ async function nextSentence() {
     emit('play', { sentence: currentSection[sentenceIndex], handle: false })
   }
   lock = false
-  focusMobileInput()
 }
 
 const next = () => {
@@ -546,7 +509,6 @@ function del() {
     }
     input = currentWord.input = currentWord.input.slice(0, stringIndex)
     checkCursorPosition()
-    focusMobileInput()
   }
 }
 
@@ -597,7 +559,6 @@ function applyPracticeCache(cache: PracticeArticleCache) {
       emit('play', { sentence, handle: false })
     }
     checkTranslateLocation().then(() => checkCursorPosition())
-    focusMobileInput()
   })
 }
 
@@ -628,7 +589,7 @@ function onContextMenu(e: MouseEvent, sentence: Sentence, i, j, w) {
           if (!text.length) text = word.word
           setTimeout(() => {
             openWordCollectPicker(getDefaultWord({ word: text, id: nanoid() }), { x: e.x, y: e.y })
-          },300)
+          }, 300)
         },
       },
       {
@@ -703,9 +664,6 @@ onMounted(() => {
     wrong = input = ''
   })
   emitter.on(EventKey.onTyping, onTyping)
-  if (isMob) {
-    focusMobileInput()
-  }
 })
 
 onUnmounted(() => {
@@ -748,20 +706,8 @@ const currentPractice = inject('currentPractice', [])
 </script>
 
 <template>
-  <div class="typing-article" ref="typeArticleRef" @click="focusMobileInput">
-    <input
-      v-if="isMob"
-      ref="mobileInputRef"
-      class="mobile-input"
-      type="text"
-      inputmode="text"
-      autocomplete="off"
-      autocorrect="off"
-      autocapitalize="none"
-      @beforeinput="handleMobileBeforeInput"
-      @input="handleMobileInput"
-    />
-    <header class="md:pt-10 pb-6">
+  <div class="typing-article" ref="typeArticleRef">
+    <header class="article-heading">
       <div class="text-center">
         <span class="text-3xl">{{ store.sbook.lastLearnIndex + 1 }}. </span>
         <span class="inline-flex items-center gap-1">
@@ -887,14 +833,14 @@ const currentPractice = inject('currentPractice', [])
       <div class="cursor" v-if="!isEnd" :style="{ top: cursor.top + 'px', left: cursor.left + 'px' }"></div>
     </div>
 
-    <div class="options flex justify-center" v-if="isEnd">
+    <div class="options flex justify-center flex-wrap gap-3 mt-6" v-if="isEnd">
       <BaseButton @click="emit('replay')">{{ $t('restart_practice') }} </BaseButton>
       <BaseButton v-if="store.sbook.lastLearnIndex < store.sbook.articles.length - 1" @click="emit('next')"
         >{{ $t('next_article') }}
       </BaseButton>
     </div>
 
-    <div class="font-family text-base pr-2 mb-50 mt-10" v-if="currentPractice.length && isEnd">
+    <div class="font-family text-base pr-2 mt-10" v-if="currentPractice.length && isEnd">
       <div class="text-2xl font-bold">{{ $t('learning_record') }}</div>
       <div class="mt-1 mb-3">
         {{ $t('total_learning_time') }}：{{ msToHourMinute(total(currentPractice, 'spend')) }}
@@ -935,16 +881,17 @@ $article-lh: 2.4;
 
 .typing-article {
   color: var(--color-article);
-  width: var(--article-width);
-  font-size: 1.6rem;
-  margin-bottom: 20rem;
+  width: min(var(--article-width), 68rem);
+  max-width: 100%;
+  min-width: 0;
+  margin-inline: auto;
+  font-size: clamp(1.15rem, 2vw, 1.6rem);
+  line-height: 1.8;
+  overflow-wrap: anywhere;
 
-  .mobile-input {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-    height: 0;
-    width: 0;
+  .article-heading {
+    padding-block: 1rem 1.5rem;
+    overflow-wrap: anywhere;
   }
 
   .article-content {
@@ -997,11 +944,13 @@ $article-lh: 2.4;
       margin-bottom: 1.5rem;
 
       .sentence {
-        transition: all 0.3s;
+        transition: color 150ms ease-out;
       }
 
       .word {
         display: inline-block;
+        max-width: 100%;
+        overflow-wrap: anywhere;
 
         .word-wrap {
           position: relative;
@@ -1035,7 +984,7 @@ $article-lh: 2.4;
     letter-spacing: 0.2rem;
     font-family: var(--zh-article-family);
     font-weight: bold;
-    color: #818181;
+    color: var(--color-sub-text);
 
     .row {
       position: absolute;
@@ -1056,10 +1005,26 @@ $article-lh: 2.4;
   display: none;
 }
 
-
-@media (max-width: 768px) {
+@media (max-width: 64rem) {
   .typing-article {
-    max-width: 100%;
+    width: 100%;
+    .article-heading :deep(.text-3xl) {
+      font-size: 1.45rem;
+    }
+    article {
+      line-height: 1.8;
+    }
+    .sentence-translate-mobile {
+      display: block;
+      margin-block: 0.3rem 0.75rem;
+      color: var(--color-sub-text);
+      font-family: var(--zh-article-family);
+      font-size: 1rem;
+      line-height: 1.65;
+    }
+    .translate {
+      display: none;
+    }
   }
 }
 </style>

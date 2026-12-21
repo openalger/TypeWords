@@ -7,8 +7,8 @@ import { resetActiveWordPlayCount, usePlayBeep, usePlayCorrect, usePlayKeyboardA
 import { emitter, EventKey } from '@/core/utils/eventBus.ts'
 import { onUnmounted, watch } from 'vue'
 import Space from '@/components/article/Space.vue'
-import { _nextTick, last } from '@/core/utils'
-import { useOnKeyboardEventListener } from '@/core/hooks/event.ts'
+import { _nextTick } from '@/core/utils'
+import { useResizeObserver } from '@vueuse/core'
 import { Toast } from '@/base'
 import { usePracticeWordTyping } from '@/core/composables/practice-words/usePracticeWordTyping.ts'
 
@@ -95,7 +95,7 @@ function checkCursorPosition() {
     const typingWordRect = typingWordRef.getBoundingClientRect()
     const inputList = typingWordRef.querySelectorAll('.l')
     if (inputList.length) {
-      const inputRect = last(Array.from(inputList)).getBoundingClientRect()
+      const inputRect = inputList[inputList.length - 1].getBoundingClientRect()
       cursor = {
         top: inputRect.top - typingWordRect.top,
         left: inputRect.right - typingWordRect.left,
@@ -103,7 +103,7 @@ function checkCursorPosition() {
       return
     }
     const element = typingWordRef.querySelector('.dictation') ?? typingWordRef.querySelector('.letter')
-    const rect = element?.getBoundingClientRect()
+    const rect = element?.getClientRects()[0]
     if (!rect) return
     cursor = {
       top: rect.top - typingWordRect.top,
@@ -121,10 +121,7 @@ function onResetWord() {
   resetTypingCore(WordPlayTrigger.ResetSameWord)
 }
 
-useOnKeyboardEventListener(
-  () => {},
-  () => {}
-)
+useResizeObserver(() => typingWordRef, checkCursorPosition)
 
 watch(
   () => props.word,
@@ -176,7 +173,7 @@ defineExpose({
         {{ word.word }}
       </div>
       <div
-        class="mt-2 min-w-120 pb-1 dictation"
+        class="mt-2 pb-1 dictation"
         :style="{ minHeight: wordFontSize + 'px' }"
         :class="showWordResult ? (isWordCorrect ? 'right' : 'wrong') : ''"
       >
@@ -224,11 +221,16 @@ defineExpose({
 
 <style scoped lang="scss">
 .dictation {
-  border-bottom: 2px solid gray;
+  min-width: min(30rem, 100%);
+  border-bottom: 2px solid var(--color-sub-text);
 }
 
 .typing-core {
   position: relative;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
 
   &.is-wrong {
     animation: shake 0.82s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
@@ -236,11 +238,11 @@ defineExpose({
 
   .input,
   .right {
-    color: rgb(22, 163, 74);
+    color: var(--color-accent-strong);
   }
 
   .wrong {
-    color: rgba(red, 0.6);
+    color: var(--color-red-strong);
   }
 }
 </style>

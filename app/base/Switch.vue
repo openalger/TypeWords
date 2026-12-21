@@ -34,49 +34,65 @@ const toggle = () => {
   emit('change', isChecked.value)
 }
 
-const onKeydown = (e: KeyboardEvent) => {
-  if (e.code === 'Space' || e.key === ' ') {
-    e.preventDefault()
-    toggle()
-  }
-}
-
 const switchWidth = computed(() => props.width ?? 44)
 const switchHeight = computed(() => (switchWidth.value / 2) | 0)
 const ballSize = computed(() => switchHeight.value - 4)
 </script>
 
 <template>
-  <div
-    class="switch"
-    :class="{ checked: isChecked, disabled: disabled, [type]: true }"
-    :tabindex="disabled ? -1 : 0"
+  <button
+    type="button"
+    class="switch-target"
+    :disabled="disabled"
     role="switch"
     :aria-checked="isChecked"
+    :aria-label="$attrs['aria-label'] || (isChecked ? activeText : inactiveText)"
+    :style="{ width: Math.max(44, switchWidth) + 'px' }"
     @click="toggle"
-    @keydown="onKeydown"
-    :style="{ width: switchWidth + 'px', height: switchHeight + 'px', borderRadius: switchHeight + 'px' }"
   >
-    <transition name="fade">
-      <span class="text left" v-if="isChecked && activeText">{{ activeText }}</span>
-    </transition>
-    <div
-      class="ball"
-      :style="{
-        width: ballSize + 'px',
-        height: ballSize + 'px',
-        transform: isChecked ? 'translateX(' + (switchWidth - ballSize - 2) + 'px)' : 'translateX(2px)',
-      }"
-    ></div>
-    <transition name="fade">
-      <span class="text right" v-if="!isChecked && inactiveText">{{ inactiveText }}</span>
-    </transition>
-  </div>
+    <span
+      class="switch"
+      :class="{ checked: isChecked, disabled, [type]: true }"
+      :style="{ width: switchWidth + 'px', height: switchHeight + 'px', borderRadius: switchHeight + 'px' }"
+    >
+      <transition name="fade">
+        <span class="text left" v-if="isChecked && activeText">{{ activeText }}</span>
+      </transition>
+      <div
+        class="ball"
+        :style="{
+          width: ballSize + 'px',
+          height: ballSize + 'px',
+          transform: isChecked ? 'translateX(' + (switchWidth - ballSize - 2) + 'px)' : 'translateX(2px)',
+        }"
+      ></div>
+      <transition name="fade">
+        <span class="text right" v-if="!isChecked && inactiveText">{{ inactiveText }}</span>
+      </transition>
+    </span>
+  </button>
 </template>
 
 <style scoped lang="scss">
+.switch-target {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  cursor: pointer;
+}
+.switch-target:disabled {
+  cursor: not-allowed;
+}
+
 .switch {
-  @apply inline-flex items-center cursor-pointer user-select-none outline-none  position-relative transition-all duration-300;
+  @apply inline-flex items-center user-select-none position-relative;
+  transition: background-color 150ms ease-out;
 
   .ball {
     @apply bg-white rounded-full transition-transform duration-300 box-shadow-sm absolute;
@@ -106,7 +122,7 @@ const ballSize = computed(() => switchHeight.value - 4)
     &.checked {
       background: var(--color-accent);
       .text {
-        color: #163500;
+        color: var(--color-accent-ink);
       }
     }
   }
@@ -123,7 +139,7 @@ const ballSize = computed(() => switchHeight.value - 4)
     &.checked {
       background: var(--color-accent);
       .text {
-        color: #fff;
+        color: var(--color-accent-ink);
       }
     }
   }

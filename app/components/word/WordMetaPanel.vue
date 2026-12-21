@@ -261,6 +261,9 @@ defineExpose({ startPracticeSentence, playSentence })
 <style scoped lang="scss">
 .word-meta {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 
   .label {
     width: 7rem;
@@ -269,7 +272,10 @@ defineExpose({ startPracticeSentence, playSentence })
   }
 
   .sentence {
-    @apply rounded-lg px-3 py-2 -mx-3;
+    @apply rounded-lg px-3 py-2;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     background: transparent;
     transition:
       background-color 0.3s ease,
@@ -277,7 +283,10 @@ defineExpose({ startPracticeSentence, playSentence })
   }
 
   .sentence-typing {
-    @apply rounded-lg px-3 py-1 -mx-3;
+    @apply rounded-lg px-3 py-1;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     background: transparent;
     transition:
       background-color 0.3s ease,

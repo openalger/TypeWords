@@ -26,12 +26,11 @@ async function getDictDetail(val: DictResource) {
   nav('/book/' + val.id, { from: 'list' })
 }
 
-let showSearchInput = $ref(false)
 let searchKey = $ref('')
 const { data: bookList, isFetching } = useFetch<DictResource[]>(resourceWrap(DICT_LIST.ARTICLE.ALL)).json()
 
 const list = $computed(() => {
-  return bookList.value?.filter(item => !item.hidden)
+  return bookList.value?.filter(item => !item.hidden) || []
 })
 
 const searchList = computed<any[]>(() => {
@@ -60,19 +59,14 @@ const searchList = computed<any[]>(() => {
           <div class="page-title">{{ $t('book_list') }}</div>
         </div>
         <div class="dict-header-right">
-          <div v-if="showSearchInput" class="search-box">
-            <BaseInput
-              placeholder="请输入书籍名称/缩写/类别"
-              v-model="searchKey"
-              class="flex-1"
-              autofocus
-              clearable
-            />
-            <BaseButton @click="((showSearchInput = false), (searchKey = ''))">{{ $t('cancel') }}</BaseButton>
-          </div>
-          <BaseIcon v-else :title="$t('search')" @click="showSearchInput = true">
-            <IconFluentSearch24Regular />
-          </BaseIcon>
+          <BaseInput
+            clearable
+            :placeholder="$t('search') + '…'"
+            :aria-label="$t('book_list') + ' · ' + $t('search')"
+            v-model="searchKey"
+          >
+            <template #preIcon><IconFluentSearch24Regular /></template>
+          </BaseInput>
         </div>
       </div>
       <div class="mt-4" v-if="searchKey">
@@ -94,73 +88,39 @@ const searchList = computed<any[]>(() => {
 
 <style scoped lang="scss">
 .book-list-page {
-  min-height: 60vh;
+  min-height: 60dvh;
 }
-
 .dict-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 1rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.5rem;
 }
-
 .dict-header-left {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.6rem;
   min-width: 0;
 }
-
 .dict-header-right {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex: 1;
-  max-width: 32rem;
+  flex: 1 1 18rem;
   min-width: 0;
+  max-width: 28rem;
 }
-
-.search-box {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-}
-
-@media (max-width: 768px) {
-  .book-list-page {
-    padding: 0.85rem;
-  }
-
+@media (max-width: 40rem) {
   .dict-header {
-    flex-direction: column;
     align-items: stretch;
     gap: 0.75rem;
-    margin-bottom: 0.9rem;
   }
-
+  .dict-header-left,
   .dict-header-right {
+    width: 100%;
     max-width: 100%;
   }
-
-  .dict-header-left {
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-
   .dict-header-left .page-title {
-    font-size: 1.2rem;
-    flex: 1;
-    text-align: center;
-  }
-
-  .dict-header-right .base-icon {
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 0.75rem;
-    background: var(--color-third);
-    border: 1px solid var(--color-line);
+    font-size: 1.35rem;
   }
 }
 </style>

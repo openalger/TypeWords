@@ -133,7 +133,7 @@ onMounted(() => {
           <Option :label="$t('japanese')" value="ja" />
         </Select>
       </FormItem>
-      <div class="center">
+      <div class="center gap-3 flex-wrap py-3">
         <base-button type="info" @click="emit('close')">{{ $t('close') }}</base-button>
         <base-button type="primary" :loading="loading" @click="onSubmit">{{ $t('confirm') }}</base-button>
       </div>

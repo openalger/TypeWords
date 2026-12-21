@@ -147,12 +147,8 @@ function hideWord() {
   typeWordController.hideWord()
 }
 
-const wordWrapRef = useTemplateRef('word-wrap')
-function onMouseEnter() {
-  if (props.practiceType === WordPracticeType.Identify) return
-  //解决：默写情况下，单词显示为下划线，而下划线的宽度比字母的宽度更宽，导致hover上去，单词立马显示，导致整个div的宽度变窄，这样又会立马触发mouseleave
-  let rect = wordWrapRef.value.getBoundingClientRect()
-  wordWrapRef.value.style.minWidth = rect.width + 'px'
+function onPointerEnter(event: PointerEvent) {
+  if (event.pointerType !== 'mouse' || props.practiceType === WordPracticeType.Identify) return
   _nextTick(showWord)
 }
 
@@ -273,7 +269,6 @@ function onResetWord() {
   typeWordController.reset()
   editingNote = false
   noteInputValue = ''
-  if (wordWrapRef.value) wordWrapRef.value.style.minWidth = 'unset'
 }
 
 // ============ 收藏 / 简词 ============
@@ -316,7 +311,7 @@ useEvents([
   <div class="typing-word" v-if="word.word.length">
     <div class="flex flex-col items-center">
       <!-- 音标 + 发音按钮（通过 slot 传入 VolumeIcon） -->
-      <div class="flex gap-1 mt-10 md:mt-30">
+      <div class="phonetic-row">
         <div
           class="phonetic"
           :class="effective.isWordMasked && 'word-shadow'"
@@ -342,11 +337,10 @@ useEvents([
       <Tooltip :title="`快捷键(${settingStore.shortcutKeyMap[ShortcutKey.ShowWord]})显示单词信息`">
         <div
           id="word-wrap"
-          ref="word-wrap"
           class="word my-1"
           :style="{ fontSize: settingStore.fontSize.wordForeignFontSize + 'px' }"
-          @mouseenter="onMouseEnter"
-          @mouseleave="hideWord"
+          @pointerenter="onPointerEnter"
+          @pointerleave="hideWord"
         >
           <WordTypingCore
             ref="typingCoreRef"
@@ -365,7 +359,7 @@ useEvents([
       </Tooltip>
 
       <!-- 操作按钮行 -->
-      <div class="mt-1 flex gap-4">
+      <div class="word-actions">
         <BaseIcon
           @click="emit('toggleSimple')"
           :title="
@@ -418,9 +412,9 @@ useEvents([
             />
             <div v-else class="note-content">{{ store.noteData[word.word] }}</div>
           </div>
-          <div v-if="editingNote" class="flex justify-end mt-2">
+          <div v-if="editingNote" class="flex justify-end flex-wrap gap-2 mt-2">
             <BaseButton size="large" type="info" v-if="store.noteData[word.word]" @click="deleteNote">删除</BaseButton>
-            <BaseButton size="large" @click="cancelNote">取消</BaseButton>
+            <BaseButton size="large" type="info" @click="cancelNote">取消</BaseButton>
             <BaseButton size="large" type="primary" @click="saveNote">保存</BaseButton>
           </div>
         </div>
@@ -476,6 +470,27 @@ useEvents([
   word-break: break-word;
   position: relative;
   color: var(--color-font-2);
+  min-width: 0;
+  max-width: 100%;
+
+  .phonetic-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem;
+    margin-top: clamp(1.5rem, 10vh, 6rem);
+    max-width: 100%;
+  }
+  .word-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+    max-width: 100%;
+  }
 
   .phonetic {
     color: var(--color-font-1);
@@ -484,6 +499,11 @@ useEvents([
   }
 
   .word {
+    width: 100%;
+    text-align: center;
+    max-width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-size: 3rem;
     line-height: 1;
     font-family: var(--en-article-family);
@@ -496,11 +516,11 @@ useEvents([
 
   .input,
   .right {
-    color: rgb(22, 163, 74);
+    color: var(--color-accent-strong);
   }
 
   .wrong {
-    color: rgba(red, 0.6);
+    color: var(--color-red-strong);
   }
 
   .label {
@@ -510,11 +530,19 @@ useEvents([
 
   .note-content {
     @apply whitespace-pre-wrap;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 }
 
 @media (max-width: 768px) {
   .typing-word {
+    .phonetic-row {
+      margin-top: 1rem;
+    }
+    .word {
+      letter-spacing: 0.1rem;
+    }
     .label {
       @apply w-unset mr-2;
     }

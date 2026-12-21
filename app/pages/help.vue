@@ -21,7 +21,7 @@ useSeoMeta({
   <BasePage>
     <div class="center">
       <div class="card-white qa content-card">
-        <div class="font-bold text-2xl mb-6">{{ $t('faq') }}</div>
+        <h1 class="page-title mb-4">{{ $t('faq') }}</h1>
         <div class="list">
           <Collapse
             q="数据丢失/被清空/不在了"

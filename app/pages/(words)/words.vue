@@ -216,10 +216,7 @@ async function onvisibilitychange() {
 }
 
 function withTimeout<T>(promise: Promise<T>, ms = 15000): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) => setTimeout(() => reject(new Error('请求超时')), ms)),
-  ])
+  return Promise.race([promise, new Promise<T>((_, reject) => setTimeout(() => reject(new Error('请求超时')), ms))])
 }
 
 async function init() {
@@ -632,7 +629,7 @@ onUnmounted(() => {
               <BaseButton type="info" size="small" @click="router.push('/dict-list')">
                 <div class="center gap-1.5">
                   <IconFluentArrowSwap20Regular />
-                  <span>{{ $t('select_dict') }}</span>
+                  <span>{{ $t('dictionary_nav') }}</span>
                 </div>
               </BaseButton>
               <PopConfirm
@@ -702,7 +699,7 @@ onUnmounted(() => {
               </div>
               <div class="txt flex center gap-1">
                 <span>{{ $t('review') }}</span>
-                <Tooltip>
+                <Tooltip help :aria-label="$t('help')">
                   <IconFluentQuestionCircle20Regular width="16" />
                   <template #reference>
                     <div class="whitespace-pre-wrap">{{ reviewWordTip }}</div>
@@ -717,10 +714,7 @@ onUnmounted(() => {
           </div>
 
           <div class="task-actions btn-no-margin">
-            <OptionButton
-              class="flex-1 primary-btn"
-              :class="{ 'is-disabled': !store.sdict.id }"
-            >
+            <OptionButton class="flex-1 primary-btn" :disabled="!store.sdict.id || loading">
               <BaseButton
                 size="large"
                 type="primary"
@@ -735,6 +729,7 @@ onUnmounted(() => {
               </BaseButton>
               <template #options>
                 <BaseButton
+                  type="info"
                   class="w-full"
                   v-if="
                     settingStore.wordPracticeMode !== WordPracticeMode.System &&
@@ -746,6 +741,7 @@ onUnmounted(() => {
                 </BaseButton>
 
                 <BaseButton
+                  type="info"
                   class="w-full"
                   v-if="settingStore.wordPracticeMode !== WordPracticeMode.Review"
                   :disabled="!practiceData?.taskWords?.review?.length"
@@ -754,6 +750,7 @@ onUnmounted(() => {
                   {{ $t('review') }}
                 </BaseButton>
                 <BaseButton
+                  type="info"
                   class="w-full"
                   v-if="settingStore.wordPracticeMode !== WordPracticeMode.Shuffle"
                   :disabled="store.sdict.lastLearnIndex < 10 && !store.sdict.complete"
@@ -762,6 +759,7 @@ onUnmounted(() => {
                   {{ $t('random_review') }}
                 </BaseButton>
                 <BaseButton
+                  type="info"
                   class="w-full"
                   v-if="settingStore.wordPracticeMode !== WordPracticeMode.ReviewWordsTest"
                   :disabled="store.sdict.lastLearnIndex < 10 && !store.sdict.complete"
@@ -770,6 +768,7 @@ onUnmounted(() => {
                   {{ $t('words') }}{{ $t('test') }}
                 </BaseButton>
                 <BaseButton
+                  type="info"
                   class="w-full"
                   v-if="settingStore.wordPracticeMode !== WordPracticeMode.ShuffleWordsTest"
                   :disabled="store.sdict.lastLearnIndex < 10 && !store.sdict.complete"
@@ -960,8 +959,8 @@ onUnmounted(() => {
   z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  gap: 1.25rem;
-  padding: 1.25rem;
+  gap: var(--content-gap);
+  padding: clamp(1rem, 2.5vw, 1.75rem);
 }
 
 .current-dict {
@@ -1051,11 +1050,11 @@ onUnmounted(() => {
 }
 
 .task-panel {
-  background: var(--bg-card-secend);
-  border: 2px solid var(--color-line);
-  border-bottom-width: 4px;
-  border-radius: 1.1rem;
-  padding: 1rem;
+  background: transparent;
+  border: none;
+  border-left: 1px solid var(--color-line);
+  border-radius: 0;
+  padding: 0 0 0 1.5rem;
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
@@ -1092,11 +1091,10 @@ onUnmounted(() => {
 }
 
 .task-stat {
-  background: var(--color-card-bg);
-  border: 2px solid var(--color-line);
-  border-bottom-width: 4px;
-  border-radius: 1rem;
-  padding: 0.85rem;
+  background: var(--bg-card-secend);
+  border: none;
+  border-radius: 0.9rem;
+  padding: 1rem 0.75rem;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1124,7 +1122,7 @@ onUnmounted(() => {
   }
 
   .txt {
-    font-size: 0.78rem;
+    font-size: 0.85rem;
     color: var(--color-sub-text);
     font-weight: 600;
   }
@@ -1149,12 +1147,18 @@ onUnmounted(() => {
 
 .task-actions {
   display: flex;
-  gap: 0.55rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
   margin-top: auto;
   align-items: stretch;
 
+  > * {
+    flex: 1 1 11rem;
+    min-width: 0;
+  }
+
   :deep(.option-button) {
-    flex: 1;
+    flex: 1 1 11rem;
     min-width: 0;
   }
 }
@@ -1177,7 +1181,9 @@ onUnmounted(() => {
 .text-link {
   background: transparent;
   border: none;
-  padding: 0;
+  padding: 0.35rem 0.25rem;
+  min-height: 44px;
+  white-space: nowrap;
   cursor: pointer;
   color: var(--color-accent-strong);
   font-family: var(--font-display);
@@ -1218,8 +1224,7 @@ onUnmounted(() => {
   padding: 0.9rem;
   border-radius: 1rem;
   background: var(--bg-card-secend);
-  border: 2px solid var(--color-line);
-  border-bottom-width: 4px;
+  border: none;
   min-width: 0;
 
   .num {
@@ -1230,10 +1235,11 @@ onUnmounted(() => {
     color: var(--color-main-text);
     line-height: 1.2;
     overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
   }
 
   .txt {
-    font-size: 0.78rem;
+    font-size: 0.85rem;
     font-weight: 600;
     color: var(--color-sub-text);
     line-height: 1.35;
@@ -1271,7 +1277,7 @@ onUnmounted(() => {
 }
 
 .calendar-wrap {
-  flex-shrink: 0;
+  flex: 0 1 24rem;
   display: flex;
   align-items: center;
   padding-left: 1.25rem;
@@ -1282,13 +1288,19 @@ onUnmounted(() => {
 .book-grid {
   --book-width: 100%;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
   gap: 1.1rem 0.95rem;
 }
 
 @media (max-width: 1024px) {
   .hero-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .task-panel {
+    border-left: none;
+    border-top: 1px solid var(--color-line);
+    padding: 1.25rem 0 0;
   }
 
   .stats-card {
@@ -1300,6 +1312,7 @@ onUnmounted(() => {
     border-top: 1px solid var(--color-line);
     padding-left: 0;
     padding-top: 1rem;
+    flex-basis: auto;
   }
 }
 
@@ -1318,7 +1331,7 @@ onUnmounted(() => {
   }
 
   .task-panel {
-    padding: 0.85rem;
+    padding: 1rem 0 0;
   }
 
   .task-stats {
@@ -1360,7 +1373,7 @@ onUnmounted(() => {
   }
 
   .book-grid {
-    grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.85rem 0.65rem;
   }
 }
@@ -1368,6 +1381,13 @@ onUnmounted(() => {
 @media (max-width: 640px) {
   .task-actions {
     flex-direction: column;
+    > * {
+      flex-basis: auto;
+      width: 100%;
+    }
+    :deep(.option-button) {
+      flex: none;
+    }
   }
 }
 
@@ -1377,25 +1397,33 @@ onUnmounted(() => {
   }
 
   .stats-grid {
-    gap: 0.4rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
   }
-
   .stat2 {
-    padding: 0.6rem 0.4rem;
-
-    .num {
-      font-size: clamp(0.66rem, 2.85vw, 1.05rem);
-      white-space: nowrap;
-      letter-spacing: -0.04em;
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.65rem 0.75rem;
+    .stat-icon {
+      margin: 0;
     }
-
+    .num {
+      grid-column: 3;
+      grid-row: 1;
+      font-size: 1.05rem;
+      white-space: nowrap;
+    }
     .txt {
-      font-size: 0.66rem;
+      grid-column: 2;
+      grid-row: 1;
+      font-size: 0.8rem;
     }
   }
 
   .book-grid {
-    grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.75rem 0.5rem;
   }
 }

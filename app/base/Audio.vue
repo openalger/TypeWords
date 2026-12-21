@@ -28,11 +28,20 @@ const emit = defineEmits<{
 
 const attrs = useAttrs()
 
+function seekFromInput(event: Event) {
+  if (!audioRef.value) return
+  currentTime.value = Number((event.target as HTMLInputElement).value)
+  audioRef.value.currentTime = currentTime.value
+}
+function volumeFromInput(event: Event) {
+  if (!audioRef.value) return
+  volume.value = Number((event.target as HTMLInputElement).value)
+  audioRef.value.volume = volume.value
+  emit('update-volume', Math.floor(volume.value * 100))
+}
+
 // 音频元素引用
 const audioRef = ref<HTMLAudioElement>()
-const progressBarRef = ref<HTMLDivElement>()
-const volumeBarRef = ref<HTMLDivElement>()
-const volumeFillRef = ref<HTMLElement>()
 
 // 状态管理
 const isPlaying = ref(false)
@@ -42,17 +51,11 @@ const currentTime = ref(0)
 // const volume = ref(props.volume);
 const volume = ref(props.volume)
 const playbackRate = ref(props.playbackRate)
-const isDragging = ref(false)
-const isVolumeDragging = ref(false)
 const isVolumeHovering = ref(false) // 添加音量控制hover状态变量
 const volumePosition = ref('top') // 音量控制位置，'top'或'down'
 const error = ref('')
 
 // 计算属性
-const progress = computed(() => {
-  return duration.value > 0 ? (currentTime.value / duration.value) * 100 : 0
-})
-
 const volumeProgress = computed(() => {
   return volume.value * 100
 })
@@ -160,183 +163,11 @@ const handleRateChange = () => {
   }
 }
 
-// 进度条处理
-const handleProgressMouseDown = (event: MouseEvent) => {
-  if (!audioRef.value || !progressBarRef.value || props.disabled) return
-
-  event.preventDefault()
-  event.stopPropagation()
-
-  const rect = progressBarRef.value.getBoundingClientRect()
-  const startX = event.clientX
-  const startY = event.clientY
-  let hasMoved = false
-  let lastPosition = 0 // 记录最后的位置
-  const moveThreshold = 3 // 移动阈值，超过这个距离才认为是拖拽
-
-  // 获取DOM元素引用
-  const progressFill = progressBarRef.value.querySelector('.progress-fill') as HTMLElement
-  const progressThumb = progressBarRef.value.querySelector('.progress-thumb') as HTMLElement
-
-  // 立即跳转到点击位置
-  const clickX = event.clientX - rect.left
-  const percentage = Math.max(0, Math.min(1, clickX / rect.width))
-  const newTime = percentage * duration.value
-
-  // 直接更新DOM样式
-  if (progressFill && progressThumb) {
-    progressFill.style.width = `${percentage * 100}%`
-    progressThumb.style.left = `${percentage * 100}%`
-  }
-
-  audioRef.value.currentTime = newTime
-  currentTime.value = newTime
-  lastPosition = newTime
-  isDragging.value = true
-
-  const handleMouseMove = (e: MouseEvent) => {
-    const deltaX = Math.abs(e.clientX - startX)
-    const deltaY = Math.abs(e.clientY - startY)
-
-    if (deltaX > moveThreshold || deltaY > moveThreshold) {
-      hasMoved = true
-    }
-
-    if (!hasMoved) return
-
-    // 禁用过渡动画
-    if (progressFill && progressThumb) {
-      progressFill.style.transition = 'none'
-      progressThumb.style.transition = 'none'
-    }
-
-    const rect = progressBarRef.value!.getBoundingClientRect()
-    const clickX = e.clientX - rect.left
-    const percentage = Math.max(0, Math.min(1, clickX / rect.width))
-    const newTime = percentage * duration.value
-
-    // 直接更新DOM样式，不使用响应式变量
-    if (progressFill && progressThumb) {
-      progressFill.style.width = `${percentage * 100}%`
-      progressThumb.style.left = `${percentage * 100}%`
-    }
-
-    // 只更新响应式变量用于时间显示，不用于样式
-    currentTime.value = newTime
-    lastPosition = newTime
-  }
-
-  const handleMouseUp = () => {
-    isDragging.value = false
-
-    // 恢复过渡动画
-    if (progressFill && progressThumb) {
-      progressFill.style.transition = ''
-      progressThumb.style.transition = ''
-    }
-
-    // 如果是拖拽，在结束时更新audio元素到最终位置
-    if (hasMoved && audioRef.value) {
-      audioRef.value.currentTime = lastPosition
-    }
-
-    document.removeEventListener('mousemove', handleMouseMove)
-    document.removeEventListener('mouseup', handleMouseUp)
-  }
-
-  document.addEventListener('mousemove', handleMouseMove)
-  document.addEventListener('mouseup', handleMouseUp)
-}
-
-// 音量控制处理
-const handleVolumeMouseDown = (event: MouseEvent) => {
-  if (!audioRef.value || !volumeBarRef.value || props.disabled) return
-
-  event.preventDefault()
-  event.stopPropagation()
-
-  const rect = volumeBarRef.value.getBoundingClientRect()
-  const startX = event.clientX
-  const startY = event.clientY
-  let hasMoved = false
-  let lastVolume = 0 // 记录最后音量
-  const moveThreshold = 3 // 超过这个距离才认为是拖拽
-
-  const volumeFill = volumeFillRef.value
-
-  // 计算点击位置对应音量百分比（最上 100%，最下 0%）
-  const clickY = event.clientY - rect.top
-  const percentage = 1 - Math.max(0, Math.min(1, clickY / rect.height))
-
-  // 更新 UI 与音量
-  if (volumeFill) {
-    volumeFill.style.height = `${percentage * 100}%`
-  }
-
-  volume.value = percentage
-  audioRef.value.volume = percentage
-  lastVolume = percentage
-  isVolumeDragging.value = true
-
-  // 鼠标移动时调整音量
-  const handleMouseMove = (e: MouseEvent) => {
-    const deltaX = Math.abs(e.clientX - startX)
-    const deltaY = Math.abs(e.clientY - startY)
-
-    if (deltaX > moveThreshold || deltaY > moveThreshold) {
-      hasMoved = true
-    }
-
-    if (!hasMoved) return
-
-    // 禁用过渡动画
-    if (volumeFill) {
-      volumeFill.style.transition = 'none'
-    }
-
-    const rect = volumeBarRef.value!.getBoundingClientRect()
-    const moveY = e.clientY - rect.top
-    const percentage = 1 - Math.max(0, Math.min(1, moveY / rect.height))
-
-    if (volumeFill) {
-      volumeFill.style.height = `${percentage * 100}%`
-    }
-
-    volume.value = percentage
-    lastVolume = percentage
-    if (audioRef.value) {
-      audioRef.value.volume = percentage
-    }
-  }
-
-  // 鼠标释放时结束拖动
-  const handleMouseUp = () => {
-    isVolumeDragging.value = false
-
-    // 恢复过渡动画
-    if (volumeFill) {
-      volumeFill.style.transition = ''
-    }
-
-    if (hasMoved && audioRef.value) {
-      audioRef.value.volume = lastVolume
-    }
-    // 提交更新音量事件
-    emit('update-volume', Math.floor(volume.value * 100))
-
-    document.removeEventListener('mousemove', handleMouseMove)
-    document.removeEventListener('mouseup', handleMouseUp)
-  }
-
-  document.addEventListener('mousemove', handleMouseMove)
-  document.addEventListener('mouseup', handleMouseUp)
-}
-
 // 音量控制鼠标移入事件，自动调整音量控制条位置
 const onVolumeSectionEnter = (e: MouseEvent) => {
   isVolumeHovering.value = true
-  const section = e.target as HTMLElement
-  const top = section.getBoundingClientRect().top + window.scrollY
+  const section = e.currentTarget as HTMLElement
+  const top = section.getBoundingClientRect().top
   const dropdownH = section.querySelector('.volume-dropdown').clientHeight
   if (top < dropdownH * 1.25) {
     volumePosition.value = 'down'
@@ -382,7 +213,7 @@ watch(
 watch(
   () => props.currentTime,
   newTime => {
-    if (audioRef.value && !isDragging.value) {
+    if (audioRef.value) {
       audioRef.value.currentTime = newTime
       currentTime.value = newTime
     }
@@ -447,12 +278,17 @@ defineExpose({ audioRef })
       <!-- 进度条区域 -->
       <div class="progress-section">
         <!-- 进度条 -->
-        <div class="progress-container" @mousedown="handleProgressMouseDown" ref="progressBarRef">
-          <div class="progress-track">
-            <div class="progress-fill" :style="{ width: progress + '%' }"></div>
-            <div class="progress-thumb" :style="{ left: progress + '%' }"></div>
-          </div>
-        </div>
+        <input
+          class="audio-range"
+          type="range"
+          :min="0"
+          :max="duration || 0"
+          step="0.1"
+          :value="currentTime"
+          :disabled="disabled || !duration"
+          aria-label="播放进度"
+          @input="seekFromInput"
+        />
         <!-- 时间显示 -->
         <span class="time-display">{{ formatTime(currentTime) }} / {{ formatTime(duration) }}</span>
       </div>
@@ -461,7 +297,7 @@ defineExpose({ audioRef })
       <div class="volume-section" @mouseenter="onVolumeSectionEnter" @mouseleave="isVolumeHovering = false">
         <button
           class="volume-button"
-          tabindex="-1"
+          type="button"
           @click="toggleMute"
           :disabled="disabled"
           :aria-label="volume > 0 ? '静音' : '取消静音'"
@@ -472,15 +308,19 @@ defineExpose({ audioRef })
         </button>
 
         <!-- 音量下拉控制条 -->
-        <div class="volume-dropdown" :class="[{ active: isVolumeHovering || isVolumeDragging }, volumePosition]">
-          <div class="volume-container" @mousedown="handleVolumeMouseDown" ref="volumeBarRef">
-            <div class="volume-track">
-              <div class="volume-fill" ref="volumeFillRef" :style="{ height: volumeProgress + '%', bottom: 0 }"></div>
-            </div>
-            <div class="volume-num">
-              <span>{{ Math.floor(volumeProgress) }}%</span>
-            </div>
-          </div>
+        <div class="volume-dropdown" :class="[{ active: isVolumeHovering }, volumePosition]">
+          <input
+            class="audio-range"
+            type="range"
+            min="0"
+            max="1"
+            step="0.01"
+            :value="volume"
+            :disabled="disabled"
+            aria-label="音量"
+            @input="volumeFromInput"
+          />
+          <span>{{ Math.floor(volumeProgress) }}%</span>
         </div>
       </div>
 
@@ -501,21 +341,42 @@ defineExpose({ audioRef })
 </template>
 
 <style scoped lang="scss">
+.audio-range {
+  width: 100%;
+  min-width: 0;
+  height: 26px;
+  margin: 0;
+  accent-color: var(--color-accent-strong);
+  cursor: pointer;
+}
+.volume-section:focus-within .volume-dropdown {
+  opacity: 1;
+  visibility: visible;
+}
+.volume-dropdown {
+  width: 9rem;
+  max-width: calc(100vw - 2rem);
+  right: 0;
+}
+@media (pointer: coarse) {
+  .audio-range {
+    min-height: 44px;
+  }
+}
+
 .custom-audio {
   --audio-border-radius: 8px;
-  --audio-box-shadow: 0 2px 2px rgba(0, 0, 0, 0.1);
   --audio-button-bg: rgba(255, 255, 255, 0.2);
-  --audio-thumb-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-  --audio-volume-thumb-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-  --audio-speed-button-border: rgba(255, 255, 255, 0.3);
-  --audio-error-bg: #f56c6c;
-  --height: 32px;
+  --audio-speed-button-border: var(--color-line);
+  --audio-error-bg: var(--color-red-soft);
+  --height: 44px;
   --gap: 8px;
 
   border-radius: var(--audio-border-radius);
-  box-shadow: var(--audio-box-shadow);
+  border: 1px solid var(--color-line);
+  min-width: 0;
   color: var(--color-reverse-black);
-  transition: all 0.3s ease;
+  transition: background-color 150ms ease-out;
   font-family: var(--font-family);
   padding: 0.3rem 0.4rem;
   @apply box-border w-full relative bg-primary inline-block max-w-[600px];
@@ -534,7 +395,7 @@ defineExpose({ audioRef })
 }
 
 .play-button {
-  @apply flex items-center justify-center mr-2 rounded-full bg-second cursor-pointer transition-all duration-300 flex-shrink-0;
+  @apply flex items-center justify-center rounded-lg bg-second cursor-pointer flex-shrink-0;
   width: var(--height);
   height: var(--height);
   color: var(--color-reverse-black);
@@ -562,33 +423,11 @@ defineExpose({ audioRef })
 }
 
 .progress-section {
-  @apply flex items-center gap-2 flex-1 min-w-0;
+  @apply flex flex-col items-stretch gap-1 flex-1 min-w-0;
 }
 
 .time-display {
   @apply text-xs font-medium opacity-80 whitespace-nowrap text-center;
-}
-
-.progress-container {
-  @apply flex items-center cursor-pointer p-0 flex-1;
-}
-
-.progress-track {
-  @apply relative w-full h-2 bg-second rounded-sm;
-}
-
-.progress-fill {
-  @apply h-full bg-fourth rounded-sm transition-width duration-100;
-}
-  
-.progress-thumb {
-  @apply absolute top-1/2 transform-translate-x-1/2 w-3 h-3 bg-fourth rounded-full cursor-grab opacity-100 transition-all duration-200;
-  transform: translate(-50%, -50%);
-  box-shadow: var(--audio-thumb-shadow);
-
-  &:active {
-    @apply cursor-grabbing;
-  }
 }
 
 .volume-section {
@@ -605,7 +444,7 @@ defineExpose({ audioRef })
   background: var(--color-second);
   cursor: pointer;
   color: var(--color-reverse-black);
-  transition: all 0.2s ease;
+  transition: background-color 150ms ease-out;
   border: 1px solid var(--audio-speed-button-border);
 
   &:hover {
@@ -645,58 +484,6 @@ defineExpose({ audioRef })
   }
 }
 
-.volume-container {
-  width: 24px;
-  height: 100px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  padding: 8px 0;
-}
-
-.volume-track {
-  position: relative;
-  width: 6px;
-  height: 100%;
-  background: var(--color-second);
-  border-radius: 6px;
-  // overflow: hidden;
-}
-
-.volume-num {
-  display: flex;
-  position: absolute;
-  bottom: 0;
-  font-size: 12px;
-  transform: scale(0.85);
-  line-height: normal;
-}
-
-.volume-fill {
-  position: absolute;
-  bottom: 0;
-  width: 100%;
-  height: var(--fill-height);
-  background: var(--color-fourth);
-  border-radius: 6px;
-  display: flex;
-  justify-content: center;
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    width: 10px;
-    height: 10px;
-    border-radius: 100%;
-    background: var(--color-fourth);
-    transform: translateY(-50%);
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5);
-    cursor: grab;
-  }
-}
-
 .speed-button {
   padding: 0 0.5rem;
   border: 1px solid var(--audio-speed-button-border);
@@ -705,7 +492,7 @@ defineExpose({ audioRef })
   height: var(--height);
   cursor: pointer;
   color: var(--color-reverse-black);
-  transition: all 0.2s ease;
+  transition: background-color 150ms ease-out;
 
   &:hover {
     background: var(--color-card-active);
@@ -722,8 +509,8 @@ defineExpose({ audioRef })
   justify-content: center;
   align-items: center;
   background: var(--audio-error-bg);
-  color: var(--color-reverse-white);
-  font-size: 12px;
+  color: var(--color-red-strong);
+  font-size: 0.85rem;
   border-radius: var(--audio-border-radius);
 }
 

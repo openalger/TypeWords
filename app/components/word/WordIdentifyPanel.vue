@@ -118,12 +118,14 @@ const text = $computed(() => {
         >{{ $t('i_know') }}
       </BaseButton>
       <BaseButton
+        type="info"
         :keyboard="`${$t('shortcut')}(${settingStore.shortcutKeyMap[ShortcutKey.UnknownWord]})`"
         size="large"
         @click="unknown"
         >{{ $t('i_dont_know') }}
       </BaseButton>
       <BaseButton
+        type="info"
         :keyboard="`${$t('shortcut')}(${settingStore.shortcutKeyMap[ShortcutKey.MasteredWord]})`"
         size="large"
         @click="mastered"
@@ -132,7 +134,7 @@ const text = $computed(() => {
     </div>
 
     <div class="identify-tools">
-      <Tooltip>
+      <Tooltip help :aria-label="$t('help')">
         <IconFluentQuestionCircle20Regular class="identify-help" width="22" />
         <template #reference>
           <div class="p-1">
@@ -162,7 +164,7 @@ const text = $computed(() => {
         <Tooltip :title="`${settingStore.showWordQuestion ? '关闭' : '开启'}答案选项`">
           <Switch type="info" v-model="settingStore.showWordQuestion" />
         </Tooltip>
-        <BaseButton type="text" keyboard="批量标记" class="" @click="emit('quickMark')">
+        <BaseButton type="text" keyboard="批量标记" aria-label="批量标记" @click="emit('quickMark')">
           <IconFluentMultiselectRtl20Regular />
         </BaseButton>
       </div>
@@ -176,6 +178,10 @@ const text = $computed(() => {
       <div
         v-for="(value, index) in question?.candidates"
         class="flex gap-2 question cp"
+        role="button"
+        tabindex="0"
+        @keydown.enter.prevent="(e: KeyboardEvent) => select(e as unknown as MouseEvent, index)"
+        @keydown.space.prevent="(e: KeyboardEvent) => select(e as unknown as MouseEvent, index)"
         @click="(e: MouseEvent) => select(e, index)"
         :class="{
           'text-green-600 question-correct': completeSelect && index === question?.correctIndex,
@@ -189,7 +195,7 @@ const text = $computed(() => {
         >
           {{ ['A', 'B', 'C', 'D'][index] }}
         </BaseButton>
-        <div class="ml-2">
+        <div class="ml-2 min-w-0 break-words">
           <TranslationList :word="value.word" :showFull="completeSelect" />
           <div class="text-2xl" v-if="completeSelect">
             {{ value.word.word }}
@@ -265,7 +271,11 @@ const text = $computed(() => {
 }
 
 .question {
-  @apply rounded-lg px-3 pb-1 -mx-3;
+  @apply rounded-lg px-3 pb-1;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
   background: transparent;
   transition:
     background-color 0.3s ease,
@@ -276,7 +286,15 @@ const text = $computed(() => {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-link) 25%, transparent);
 }
 .question-wrong {
-  background: color-mix(in srgb, red 10%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, red 25%, transparent);
+  background: var(--color-red-soft);
+  box-shadow: inset 0 0 0 1px var(--color-red-strong);
+}
+@media (max-width: 22.5rem) {
+  .identify-buttons {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .identify-buttons :deep(.base-button) {
+    font-size: 0.95rem;
+  }
 }
 </style>

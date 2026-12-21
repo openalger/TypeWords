@@ -7,6 +7,7 @@ const props = defineProps<{
   category: string
   groupByTag: any
   selectId: string
+  quantifier?: string
 }>()
 const emit = defineEmits<{
   selectDict: [val: { dict: DictResource; index: number }]
@@ -35,6 +36,7 @@ watch(
           class="tag"
           type="button"
           :class="i === currentTag && 'active'"
+          :aria-pressed="i === currentTag"
           @click="currentTag = i"
           v-for="i in Object.keys(groupByTag)"
           :key="i"
@@ -44,7 +46,7 @@ watch(
       </div>
     </div>
 
-    <DictList @selectDict="e => emit('selectDict', e)" :list="list" :select-id="selectId" />
+    <DictList @selectDict="e => emit('selectDict', e)" :list="list" :select-id="selectId" :quantifier="quantifier" />
   </div>
 </template>
 
@@ -78,6 +80,8 @@ watch(
     color: var(--color-sub-text);
     cursor: pointer;
     padding: 0.35rem 0.85rem;
+    min-height: 44px;
+    white-space: nowrap;
     border-radius: 999px;
     border: 1px solid transparent;
     background: var(--color-third);
@@ -95,8 +99,9 @@ watch(
     }
 
     &.active {
-      color: #163500;
-      background: var(--color-accent);
+      color: var(--color-accent-strong);
+      background: var(--color-accent-soft);
+      border-color: var(--color-accent-strong);
       font-weight: 800;
     }
   }
@@ -124,7 +129,7 @@ watch(
     .tag {
       padding: 0.45rem 0.85rem;
       font-size: 0.82rem;
-      min-height: 2.25rem;
+      min-height: 44px;
       display: inline-flex;
       align-items: center;
     }

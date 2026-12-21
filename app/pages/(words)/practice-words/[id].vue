@@ -541,7 +541,7 @@ useEvents([
           fontSize: settingStore.fontSize.wordTranslateFontSize + 'px',
         }"
       >
-        <div class="fixed z-99999 center mt-3" v-if="statStore.timerPaused">
+        <div class="pause-notice" v-if="statStore.timerPaused">
           <ToastComponent
             :duration="0"
             :anim="statStore.timerPauseReason !== 'auto_visibility'"
@@ -559,7 +559,7 @@ useEvents([
           @back="isQuickMarkWordList = false"
         />
 
-        <div class="mb-50 w-full" v-else>
+        <div class="w-full" v-else>
           <PrevAndNextWord
             :data="data"
             :isWordMasked="effective.isWordMasked"
@@ -656,8 +656,20 @@ useEvents([
 }
 
 .practice-word {
-  @apply h-full flex flex-col justify-between items-center relative text-2xl;
-  width: var(--toolbar-width);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  width: min(var(--toolbar-width), 60rem);
+  max-width: 100%;
+  min-width: 0;
+  margin-inline: auto;
+}
+.pause-notice {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: 0.75rem;
 }
 
 @media (max-width: 768px) {

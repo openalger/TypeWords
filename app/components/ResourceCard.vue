@@ -2,100 +2,99 @@
 import { BaseButton } from '@/base'
 import type { Resource } from '@/core/types'
 
-defineProps<{
-  resource: Resource
-}>()
-
+defineProps<{ resource: Resource }>()
 const emit = defineEmits(['openLink'])
-
-// 根据难度获取对应的样式类
-const getDifficultyClass = (difficulty: string) => {
-  switch (difficulty) {
-    case '入门':
-      return 'bg-green-500'
-    case '基础':
-      return 'bg-blue-500'
-    case '中级':
-      return 'bg-purple-500'
-    case '进阶':
-      return 'bg-amber-500'
-    case '高级':
-      return 'bg-red-500'
-    case '全级别':
-      return 'bg-gray-500'
-    default:
-      return 'bg-blue-500'
-  }
-}
 </script>
 
 <template>
-  <div class="card-white min-h-45 mb-0 flex flex-col justify-between">
-    <div v-if="resource.type !== 'list'">
-      <div class="text-xl font-semibold mb-3 text-gray-800 dark:text-gray-100">
-        {{ resource.name }}
-      </div>
-      <div class="space-y-2 mb-4">
-        <div v-if="resource.author" class="text-sm text-gray-600 dark:text-gray-300">
-          <span class="font-medium">{{ $t('author') }}</span
-          >{{ resource.author }}
-        </div>
-        <div v-if="resource.features" class="text-sm text-gray-600 dark:text-gray-300">
-          <span class="font-medium">🌟 {{ $t('features') }}</span
-          >{{ resource.features }}
-        </div>
-        <div v-if="resource.suitable" class="text-sm text-gray-600 dark:text-gray-300">
-          <span class="font-medium">📌 {{ $t('suitable_for') }}</span
-          >{{ resource.suitable }}
-        </div>
-        <div v-if="resource.description" class="text-sm text-gray-600 dark:text-gray-300">
-          {{ resource.description }}
-        </div>
-        <span
-          v-if="resource.difficulty"
-          class="inline-block px-3 py-1 rounded-full text-xs font-medium text-white"
-          :class="getDifficultyClass(resource.difficulty)"
-        >
-          {{ resource.difficulty }}
-        </span>
-      </div>
+  <div class="card-white resource-card">
+    <div v-if="resource.type !== 'list'" class="resource-body">
+      <h3 class="resource-title">{{ resource.name }}</h3>
+      <p v-if="resource.author" class="resource-meta">
+        <strong>{{ $t('author') }}</strong
+        >{{ resource.author }}
+      </p>
+      <p v-if="resource.features" class="resource-meta">
+        <strong>{{ $t('features') }}</strong
+        >{{ resource.features }}
+      </p>
+      <p v-if="resource.suitable" class="resource-meta">
+        <strong>{{ $t('suitable_for') }}</strong
+        >{{ resource.suitable }}
+      </p>
+      <p v-if="resource.description" class="resource-meta">{{ resource.description }}</p>
+      <span v-if="resource.difficulty" class="difficulty">{{ resource.difficulty }}</span>
     </div>
-    <div class="space-y-2" v-else>
-      <div class=" flex items-start justify-between" v-for="item in resource.children">
-        <div>
-          <div class="text-base font-semibold text-gray-800 dark:text-gray-100">
-            {{ item.name }}
-          </div>
-          <div v-if="item.author" class="text-sm text-gray-600 dark:text-gray-300">
-            <span class="font-medium">{{ $t('author') }}</span
-            >{{ item.author }}
-          </div>
-          <div v-if="item.features" class="text-sm text-gray-600 dark:text-gray-300">
-            <span class="font-medium">🌟 {{ $t('features') }}</span
-            >{{ item.features }}
-          </div>
-          <div v-if="item.suitable" class="text-sm text-gray-600 dark:text-gray-300">
-            <span class="font-medium">📌 {{ $t('suitable_for') }}</span
-            >{{ item.suitable }}
-          </div>
-          <div v-if="item.description" class="text-sm text-gray-600 dark:text-gray-300">
-            {{ item.description }}
-          </div>
-        </div>
-        <span
-          v-if="item.difficulty"
-          class="inline-block px-3 py-1 rounded-full text-xs font-medium text-white"
-          :class="getDifficultyClass(item.difficulty)"
-        >
-          {{ item.difficulty }}
-        </span>
+    <div v-else class="resource-body">
+      <div v-for="item in resource.children" :key="item.name" class="resource-entry">
+        <h3 class="resource-title">{{ item.name }}</h3>
+        <p v-if="item.author" class="resource-meta">
+          <strong>{{ $t('author') }}</strong
+          >{{ item.author }}
+        </p>
+        <p v-if="item.features" class="resource-meta">
+          <strong>{{ $t('features') }}</strong
+          >{{ item.features }}
+        </p>
+        <p v-if="item.suitable" class="resource-meta">
+          <strong>{{ $t('suitable_for') }}</strong
+          >{{ item.suitable }}
+        </p>
+        <p v-if="item.description" class="resource-meta">{{ item.description }}</p>
+        <span v-if="item.difficulty" class="difficulty">{{ item.difficulty }}</span>
       </div>
     </div>
-
-    <div class="flex flex-col gap-3" v-if="resource.link">
-      <BaseButton type="primary" @click="emit('openLink', resource.link)">
-        {{ $t('open_link') }}
-      </BaseButton>
-    </div>
+    <BaseButton v-if="resource.link" type="info" class="resource-open" @click="emit('openLink', resource.link)">{{
+      $t('open_link')
+    }}</BaseButton>
   </div>
 </template>
+
+<style scoped lang="scss">
+.resource-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0;
+  min-width: 0;
+}
+.resource-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.resource-meta {
+  margin: 0 0 0.6rem;
+  color: var(--color-sub-text);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.resource-meta strong {
+  color: var(--color-main-text);
+  font-weight: 600;
+}
+.difficulty {
+  display: inline-flex;
+  padding: 0.2rem 0.6rem;
+  border-radius: 0.5rem;
+  background: var(--color-third);
+  color: var(--color-sub-text);
+  font-size: 0.8rem;
+}
+.resource-entry + .resource-entry {
+  padding-top: 1rem;
+  margin-top: 1rem;
+  border-top: 1px solid var(--color-line);
+}
+.resource-open {
+  align-self: flex-start;
+}
+@media (max-width: 40rem) {
+  .resource-open {
+    width: 100%;
+  }
+}
+</style>

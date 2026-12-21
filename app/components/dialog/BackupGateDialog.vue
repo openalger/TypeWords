@@ -33,10 +33,31 @@ async function onBackup() {
         >按钮备份当前数据，避免误操作导致数据无法恢复
       </div>
 
-      <div class="flex justify-end mt-4">
+      <div class="backup-actions">
         <BaseButton size="large" :loading="backupLoading" @click="onBackup">数据备份</BaseButton>
         <slot :disabled="!backupTriggered"></slot>
       </div>
     </div>
   </Dialog>
 </template>
+
+<style scoped lang="scss">
+.backup-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+@media (max-width: 40rem) {
+  .backup-actions {
+    flex-direction: column;
+    align-items: stretch;
+
+    :deep(.base-button) {
+      width: 100%;
+    }
+  }
+}
+</style>

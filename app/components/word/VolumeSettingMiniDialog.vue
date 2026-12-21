@@ -50,10 +50,15 @@ function eventCheck(e) {
 
 <template>
   <div class="setting" @click="eventCheck">
-    <BaseIcon @mouseenter="toggle(true)" @mouseleave="toggle(false)">
+    <BaseIcon
+      :title="$t('sound_settings')"
+      @click.stop="toggle(!show)"
+      @mouseenter="toggle(true)"
+      @mouseleave="toggle(false)"
+    >
       <IconClarityVolumeUpLine />
     </BaseIcon>
-    <MiniDialog width="18rem" @mouseenter="toggle(true)" @mouseleave="toggle(false)" v-model="show">
+    <MiniDialog width="18rem" @click.stop @mouseenter="toggle(true)" @mouseleave="toggle(false)" v-model="show">
       <div class="mini-row-title">音效设置</div>
       <div class="mini-row">
         <label class="item-title">{{ $t('word_auto_pronunciation') }}</label>
@@ -124,7 +129,7 @@ function eventCheck(e) {
   align-items: center;
 
   .icon-wrapper {
-    transform: translateX(10rem);
+    flex-shrink: 0;
   }
 }
 </style>

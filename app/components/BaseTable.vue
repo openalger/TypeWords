@@ -175,15 +175,15 @@ onMounted(async () => {
 
 defineRender(() => {
   const d = item => (
-    <Checkbox modelValue={selectIds.includes(item.id)} onChange={() => toggleSelect(item)} size="large" />
+    <Checkbox modelValue={selectIds.includes(item.id)} onOnChange={() => toggleSelect(item)} size="large" />
   )
 
   return (
-    <div class="base-table flex flex-col gap-3">
+    <div class="base-table flex flex-col gap-3 min-w-0 min-h-0">
       {props.showToolbar && (
         <div>
           {showSearchInput ? (
-            <div class="flex gap-4">
+            <div class="flex gap-2 items-center min-w-0">
               <BaseInput
                 clearable
                 modelValue={params.searchKey}
@@ -195,15 +195,17 @@ defineRender(() => {
                   subfix: () => <IconFluentSearch24Regular class="text-lg text-gray" />,
                 }}
               </BaseInput>
-              <BaseButton onClick={cancelSearch}>{$t('cancel')}</BaseButton>
+              <BaseButton type="info" onClick={cancelSearch}>
+                {$t('cancel')}
+              </BaseButton>
             </div>
           ) : (
-            <div class="flex justify-between items-center">
+            <div class="flex justify-between items-center flex-wrap gap-2">
               {showCheckbox ? (
                 <div class="flex gap-2 items-center">
                   <Checkbox
                     disabled={!params.list.length}
-                    onChange={() => toggleSelectAll()}
+                    onOnChange={() => toggleSelectAll()}
                     modelValue={selectAll}
                     size="large"
                   />
@@ -218,7 +220,7 @@ defineRender(() => {
                 </div>
               )}
 
-              <div class="flex gap-2 relative">
+              <div class="flex gap-1 relative flex-wrap">
                 {selectIds.length && showCheckbox ? (
                   <PopConfirm title={$t('confirm_delete_selected')} onConfirm={handleBatchDel}>
                     <BaseButton type="info">{$t('confirm')}</BaseButton>
@@ -273,7 +275,7 @@ defineRender(() => {
         </div>
       )}
 
-      <div class="relative flex-1 overflow-hidden">
+      <div class="relative flex-1 overflow-hidden min-h-0 min-w-0">
         {params.list.length ? (
           <div class="overflow-auto h-full" ref={e => (listRef = e)}>
             {params.list.map((item, index) => {

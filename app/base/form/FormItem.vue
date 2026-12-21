@@ -1,11 +1,12 @@
 <script setup lang="tsx">
-import { inject, onMounted, ref, useSlots } from 'vue'
+import { inject, onMounted, ref, useId, useSlots } from 'vue'
 
 const props = defineProps({
   prop: String,
   label: String,
 })
 
+const fieldId = useId()
 const value = ref('')
 let error = $ref('')
 
@@ -23,7 +24,7 @@ const validate = (rules, isBlur = false) => {
   error = ''
   const val = formModel.value[props.prop]
   //为空并且是非主动触发检验的情况下，不检验
-  if (isBlur && val.trim() === '') {
+  if (isBlur && (val == null || val.toString().trim() === '')) {
     return true
   }
   for (const rule of rules) {
@@ -75,8 +76,8 @@ let slot = useSlots()
 function patchVNode(vnode, patchFn) {
   if (!vnode) return vnode
 
-  // 如果当前节点就是我们要找的 BaseInput
-  if (vnode.type && vnode.type.name) {
+  // 为组件控件补充字段关联与校验事件。
+  if (vnode.type && (vnode.type.name || vnode.type.__name)) {
     return patchFn(vnode)
   }
 
@@ -90,13 +91,16 @@ function patchVNode(vnode, patchFn) {
 
 defineRender(() => {
   let DefaultNode: any = slot.default()[0]
+  let controlId = fieldId
 
-  // 对 DefaultNode 深度查找 BaseInput 并加上 onBlur / error
   DefaultNode = patchVNode(DefaultNode, vnode => {
+    controlId = vnode.props?.id || fieldId
     return {
       ...vnode,
       props: {
         ...vnode.props,
+        id: controlId,
+        'aria-label': vnode.props?.['aria-label'] || props.label,
         error: !!error,
         onBlur: handleBlur,
         onChange: handChange,
@@ -105,13 +109,13 @@ defineRender(() => {
   })
 
   return (
-    <div class="form-item   flex gap-space">
+    <div class="form-item flex gap-space min-w-0">
       {props.label && (
-        <label class="w-20 flex items-start mt-1 justify-end">
+        <label for={controlId} class="w-20 flex items-start mt-1 justify-end">
           {myRules.length ? <span class="form-error">*</span> : null} {props.label}
         </label>
       )}
-      <div class="flex-1 relative">
+      <div class="flex-1 relative min-w-0">
         <DefaultNode />
         <div class="form-error my-0.5 anim" style={{ opacity: error ? 1 : 0 }}>
           {error} &nbsp;
@@ -124,7 +128,7 @@ defineRender(() => {
 
 <style scoped lang="scss">
 .form-error {
-  color: #f56c6c;
+  color: var(--color-red-strong);
   font-size: 0.8rem;
 }
 

@@ -3,6 +3,7 @@ import { BaseButton, BaseInput, BasePage, Toast } from '@/base'
 import { APP_NAME, Origin } from '@/core/config/env.ts'
 import { cloudState } from '@/core/utils/cloud'
 import { useAccount } from '@/core/composables/useAccount'
+import { nextTick, watch } from 'vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -23,6 +24,22 @@ const { loading: accountLoading, login, register, logout, syncLoading, syncNow }
 
 let authMode = $ref<'login' | 'register'>('login')
 let form = $ref({ username: '', password: '', confirmPassword: '' })
+let formError = $ref('')
+let invalidField = $ref('')
+
+function showFormError(message: string, field = '') {
+  formError = message
+  invalidField = field
+  if (field) nextTick(() => document.getElementById(field)?.focus())
+}
+
+watch(
+  () => authMode,
+  () => {
+    formError = ''
+    invalidField = ''
+  }
+)
 
 function getRedirectTarget(): string {
   const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''
@@ -31,12 +48,15 @@ function getRedirectTarget(): string {
 }
 
 async function submit() {
+  if (accountLoading.value) return
+  formError = ''
+  invalidField = ''
   const username = form.username.trim()
-  if (!username) return Toast.error(t('username_required'))
-  if (!form.password) return Toast.error(t('password_required'))
-  if (form.password.length < 6) return Toast.error(t('password_too_short'))
+  if (!username) return showFormError(t('username_required'), 'login-username')
+  if (!form.password) return showFormError(t('password_required'), 'login-password')
+  if (form.password.length < 6) return showFormError(t('password_too_short'), 'login-password')
   if (authMode === 'register' && form.password !== form.confirmPassword) {
-    return Toast.error(t('password_mismatch'))
+    return showFormError(t('password_mismatch'), 'login-confirm-password')
   }
   try {
     if (authMode === 'login') {
@@ -49,7 +69,7 @@ async function submit() {
     form = { username: '', password: '', confirmPassword: '' }
     await router.replace(getRedirectTarget())
   } catch (error) {
-    Toast.error((error as Error)?.message || t('error_occurred'))
+    showFormError((error as Error)?.message || t('error_occurred'))
   }
 }
 
@@ -103,47 +123,63 @@ async function onSyncNow() {
             </button>
           </div>
 
-          <div class="form-fields">
-            <BaseInput
-              id="login-username"
-              v-model="form.username"
-              size="large"
-              :placeholder="$t('username_placeholder')"
-              :max-length="32"
-              autocomplete="username"
-              aria-label="Username"
-            >
-              <template #preIcon><IconFluentPerson20Regular /></template>
-            </BaseInput>
-            <BaseInput
-              id="login-password"
-              v-model="form.password"
-              type="password"
-              size="large"
-              :placeholder="$t('password_placeholder')"
-              :max-length="128"
-              autocomplete="current-password"
-              aria-label="Password"
-              @enter="submit"
-            />
-            <BaseInput
-              v-if="authMode === 'register'"
-              id="login-confirm-password"
-              v-model="form.confirmPassword"
-              type="password"
-              size="large"
-              :placeholder="$t('confirm_password_placeholder')"
-              :max-length="128"
-              autocomplete="new-password"
-              aria-label="Confirm password"
-              @enter="submit"
-            />
-          </div>
-
-          <BaseButton class="submit-btn" size="large" :loading="accountLoading" @click="submit">
-            {{ authMode === 'login' ? $t('login') : $t('register') }}
-          </BaseButton>
-          <div class="login-hint">{{ $t('account_register_hint') }}</div>
+          <form class="form-fields" novalidate @submit.prevent="submit">
+            <label class="auth-field" for="login-username">
+              <span>{{ $t('username_label') }}</span>
+              <BaseInput
+                id="login-username"
+                name="username"
+                v-model="form.username"
+                size="large"
+                :placeholder="$t('username_placeholder')"
+                :max-length="32"
+                autocomplete="username"
+                :spellcheck="false"
+                :error="invalidField === 'login-username'"
+                aria-describedby="login-error"
+                required
+              >
+                <template #preIcon><IconFluentPerson20Regular /></template>
+              </BaseInput>
+            </label>
+            <label class="auth-field" for="login-password">
+              <span>{{ $t('password_label') }}</span>
+              <BaseInput
+                id="login-password"
+                name="password"
+                v-model="form.password"
+                type="password"
+                size="large"
+                :placeholder="$t('password_placeholder')"
+                :max-length="128"
+                :autocomplete="authMode === 'login' ? 'current-password' : 'new-password'"
+                :error="invalidField === 'login-password'"
+                aria-describedby="login-error"
+                required
+              />
+            </label>
+            <label v-if="authMode === 'register'" class="auth-field" for="login-confirm-password">
+              <span>{{ $t('confirm_password_label') }}</span>
+              <BaseInput
+                id="login-confirm-password"
+                name="confirmPassword"
+                v-model="form.confirmPassword"
+                type="password"
+                size="large"
+                :placeholder="$t('confirm_password_placeholder')"
+                :max-length="128"
+                autocomplete="new-password"
+                :error="invalidField === 'login-confirm-password'"
+                aria-describedby="login-error"
+                required
+              />
+            </label>
+            <div id="login-error" class="form-error" aria-live="polite">{{ formError }}</div>
+            <BaseButton class="submit-btn" native-type="submit" size="large" :loading="accountLoading">
+              {{ authMode === 'login' ? $t('login') : $t('register') }}
+            </BaseButton>
+            <div class="login-hint">{{ $t('account_register_hint') }}</div>
+          </form>
         </template>
 
         <template v-else>
@@ -181,7 +217,7 @@ async function onSyncNow() {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 27rem;
+  max-width: 29rem;
   padding: 1.75rem;
   display: flex;
   flex-direction: column;
@@ -200,7 +236,7 @@ async function onSyncNow() {
   height: 3.25rem;
   border-radius: 1.05rem;
   background: var(--color-accent);
-  color: #163500;
+  color: var(--color-accent-ink);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -229,7 +265,7 @@ async function onSyncNow() {
 
 .auth-tabs {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.3rem;
   padding: 0.3rem;
   border-radius: 1rem;
@@ -244,6 +280,8 @@ async function onSyncNow() {
     font-size: 0.9rem;
     font-weight: 800;
     padding: 0.55rem 0.75rem;
+    min-height: 44px;
+    white-space: nowrap;
     border-radius: 0.75rem;
     cursor: pointer;
     transition:
@@ -260,7 +298,25 @@ async function onSyncNow() {
 .form-fields {
   display: flex;
   flex-direction: column;
-  gap: 0.7rem;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.form-error {
+  min-height: 1.5rem;
+  color: var(--color-red-strong);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .submit-btn {
@@ -290,7 +346,7 @@ async function onSyncNow() {
   align-items: center;
   justify-content: center;
   background: var(--color-accent);
-  color: #163500;
+  color: var(--color-accent-ink);
   font-family: var(--font-display);
   font-size: 1.3rem;
   font-weight: 800;
@@ -301,6 +357,8 @@ async function onSyncNow() {
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--color-main-text);
+  overflow-wrap: anywhere;
+  max-width: 100%;
 }
 
 .logged-actions {
@@ -344,7 +402,7 @@ async function onSyncNow() {
   }
 
   .login-card {
-    padding: 1.25rem;
+    padding: clamp(1rem, 4vw, 1.5rem);
     gap: 0.9rem;
   }
 

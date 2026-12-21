@@ -50,7 +50,7 @@ const coverSrc = $computed(() => {
   return withAppBaseURL(cover)
 })
 
-function handleClick(e: MouseEvent) {
+function handleClick(e: MouseEvent | KeyboardEvent) {
   if (props.showCheckbox) {
     e.stopPropagation()
     emit('check')
@@ -61,16 +61,22 @@ function handleClick(e: MouseEvent) {
 </script>
 
 <template>
-  <div class="book-item" :id="`dict-${item?.id}`" v-if="!isAdd" @click="handleClick">
-    <div
-      class="book-card"
-      :class="[showCheckbox && 'book-selectable', (selected || checked) && 'book-selected']"
-      role="button"
-      tabindex="0"
-      @keydown.enter.prevent="handleClick($event)"
-    >
+  <div
+    class="book-item"
+    :id="`dict-${item?.id}`"
+    v-if="!isAdd"
+    role="button"
+    tabindex="0"
+    :aria-label="item?.name"
+    @click="handleClick"
+    @keydown.enter.self.prevent="handleClick"
+    @keydown.space.self.prevent="handleClick"
+  >
+    <div class="book-card" :class="[showCheckbox && 'book-selectable', (selected || checked) && 'book-selected']">
       <img
         class="book-cover"
+        width="160"
+        height="224"
         :src="coverSrc"
         :alt="item?.name || ''"
         loading="lazy"
@@ -81,11 +87,11 @@ function handleClick(e: MouseEvent) {
         <Progress :percentage="progress" :show-text="false"></Progress>
       </div>
       <div v-if="showCheckbox" class="book-check" @click.stop="emit('check')">
-        <Checkbox :model-value="checked" @change="$emit('check')" />
+        <Checkbox :model-value="checked" @onChange="$emit('check')" />
       </div>
     </div>
     <div class="book-meta">
-      <div class="book-name">{{ item?.name }}</div>
+      <div class="book-name" :title="item?.name">{{ item?.name }}</div>
       <div class="book-count">{{ studyProgress }}{{ item?.length }}{{ quantifier }}</div>
     </div>
   </div>
@@ -100,6 +106,13 @@ function handleClick(e: MouseEvent) {
 .book-item {
   width: var(--book-width);
   min-width: 0;
+  max-width: 100%;
+  border-radius: 0.9rem;
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 4px;
+  }
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
@@ -157,28 +170,28 @@ function handleClick(e: MouseEvent) {
 
 .book-meta {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.35rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
   min-width: 0;
   line-height: 1.25;
 }
 
 .book-name {
-  flex: 1;
   min-width: 0;
+  width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-display);
-  font-size: 0.82rem;
+  font-size: 0.9rem;
   font-weight: 800;
   color: var(--color-main-text);
 }
 
 .book-count {
   flex-shrink: 0;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--color-sub-text);
   white-space: nowrap;
@@ -226,11 +239,11 @@ function handleClick(e: MouseEvent) {
 
   .book-name {
     width: 100%;
-    font-size: 0.78rem;
+    font-size: 0.85rem;
   }
 
   .book-count {
-    font-size: 0.68rem;
+    font-size: 0.8rem;
   }
 }
 </style>

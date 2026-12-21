@@ -247,7 +247,7 @@ watch(
           <BaseButton type="info" @click="showRangeInput = !showRangeInput">输入</BaseButton>
         </div>
 
-        <div class="flex items-center gap-space pl-24" v-if="showRangeInput">
+        <div class="flex items-center flex-wrap gap-2" v-if="showRangeInput">
           <span>第</span>
           <InputNumber
             :min="wordCount ? 1 : 0"
@@ -265,7 +265,7 @@ watch(
           <span>个</span>
         </div>
 
-        <div class="flex items-center gap-space">
+        <div class="flex items-center flex-wrap gap-2">
           <span class="shrink-0 w-20">快捷选择：</span>
           <BaseButton type="info" @click="applyRecentRange(500)">最近500个</BaseButton>
           <BaseButton type="info" @click="applyRecentRange(300)">最近300个</BaseButton>
@@ -294,4 +294,17 @@ watch(
   </Dialog>
 </template>
 
-<style scoped lang="scss"></style>
+<style scoped lang="scss">
+@media (max-width: 40rem) {
+  .space-y-4 > .flex {
+    flex-wrap: wrap;
+  }
+  .space-y-4 > .flex > .flex-1 {
+    min-width: 0;
+    flex-basis: 100%;
+  }
+  .center {
+    flex-wrap: wrap;
+  }
+}
+</style>

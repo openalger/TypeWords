@@ -43,13 +43,15 @@ import saveAs from 'file-saver'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { useMediaQuery } from '@vueuse/core'
 
 const runtimeStore = useRuntimeStore()
 const wordPersistence = usePracticeWordPersistence()
 const base = useBaseStore()
 const router = useRouter()
 const route = useRoute()
-const isMob = isMobile()
+const mobileLayout = useMediaQuery('(max-width: 64rem)', { ssrWidth: 1024 })
+const isMob = $computed(() => mobileLayout.value)
 const { t: $t } = useI18n()
 let loading = $ref(false)
 let allList = $ref([])
@@ -565,8 +567,8 @@ defineRender(() => {
         <div className="card mb-0 dict-detail-card flex flex-col">
           <div class="dict-header flex justify-between items-center relative">
             <BackIcon class="dict-back z-2" />
-            <div class="dict-title absolute page-title text-align-center w-full">{runtimeStore.editDict.name}</div>
-            <div class="dict-actions flex">
+            <div class="dict-title page-title">{runtimeStore.editDict.name}</div>
+            <div class="dict-actions">
               {runtimeStore.editDict.custom ? (
                 <BaseButton loading={studyLoading || loading} type="info" onClick={() => (isEdit = true)}>
                   {$t('edit')}
@@ -596,13 +598,21 @@ defineRender(() => {
           {/* 移动端标签页导航 */}
           {isMob && isOperate && (
             <div class="tab-navigation mb-3">
-              <div class={`tab-item ${activeTab === 'list' ? 'active' : ''}`} onClick={() => (activeTab = 'list')}>
+              <button
+                type="button"
+                class={`tab-item ${activeTab === 'list' ? 'active' : ''}`}
+                onClick={() => (activeTab = 'list')}
+              >
                 {$t('word_list')}
-              </div>
-              <div class={`tab-item ${activeTab === 'edit' ? 'active' : ''}`} onClick={() => (activeTab = 'edit')}>
+              </button>
+              <button
+                type="button"
+                class={`tab-item ${activeTab === 'edit' ? 'active' : ''}`}
+                onClick={() => (activeTab = 'edit')}
+              >
                 {wordForm.id ? $t('edit') : $t('add')}
                 {$t('word')}
-              </div>
+              </button>
             </div>
           )}
 
@@ -750,7 +760,7 @@ defineRender(() => {
                     />
                   </FormItem>
                 </Form>
-                <div class="center">
+                <div class="center gap-3 py-3 flex-wrap">
                   <BaseButton type="info" onClick={closeWordForm}>
                     {$t('close')}
                   </BaseButton>
@@ -766,9 +776,7 @@ defineRender(() => {
         <div class="card mb-0 dict-detail-card">
           <div class="dict-header flex justify-between items-center relative">
             <BackIcon class="dict-back z-2" onClick={formClose} />
-            <div class="dict-title absolute page-title text-align-center w-full">
-              {isAdd ? $t('create_dict') : $t('edit_dict')}
-            </div>
+            <div class="dict-title page-title">{isAdd ? $t('create_dict') : $t('edit_dict')}</div>
           </div>
           <div class="center">
             <EditBook
@@ -795,122 +803,91 @@ defineRender(() => {
 
 <style scoped lang="scss">
 .dict-detail-card {
-  height: calc(100vh - 3rem);
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--app-header-height) - var(--app-nav-height) - 1.75rem);
+  min-height: 38rem;
 }
-
 .dict-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--color-line);
+  flex-shrink: 0;
+}
+.dict-title {
+  min-width: 0;
+  text-align: left;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.dict-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 0.5rem;
 }
-
-.dict-actions {
-  flex-wrap: wrap;
+.content-area {
+  min-height: 0;
+  gap: 1rem;
+  margin-top: 0.75rem;
 }
-
 .word-list-section {
-  width: 44%;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
 }
-
+.content-area:has(.edit-section) .word-list-section {
+  width: 46%;
+}
 .edit-section {
-  margin-left: 1rem;
+  min-width: 0;
+  min-height: 0;
 }
-
 .tab-navigation {
-  display: none; // 默认隐藏，移动端显示
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
 }
-
+.tab-item {
+  flex: 1;
+  min-height: 44px;
+  padding: 0.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-third);
+  color: var(--color-sub-text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tab-item.active {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+  border-color: var(--color-accent-strong);
+}
 .mobile-hidden {
   display: none;
 }
-
-@media (max-width: 768px) {
-  .dict-detail-card {
-    height: unset;
-    min-height: calc(100vh - 2rem);
-    margin-bottom: 0 !important;
-  }
-
+@media (max-width: 64rem) {
   .dict-header {
-    width: 100%;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    gap: 0.75rem;
+    grid-template-columns: auto minmax(0, 1fr);
   }
-
-  .dict-header .dict-back {
-    align-self: flex-start;
+  .dict-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
   }
-
-  .dict-header .dict-title {
-    position: static !important;
-    width: 100%;
+  .dict-title {
+    font-size: 1.25rem;
   }
-
-  .dict-header .dict-actions {
-    width: 100%;
-    justify-content: center;
-    gap: 0.75rem;
-  }
-
-  .tab-navigation {
-    display: flex;
-    border-bottom: 2px solid var(--color-item-border);
-    margin-bottom: 1rem;
-    gap: 0;
-
-    .tab-item {
-      flex: 1;
-      padding: 0.75rem 1rem;
-      text-align: center;
-      cursor: pointer;
-      font-size: 0.95rem;
-      font-weight: 500;
-      color: var(--color-sub-text);
-      border-bottom: 2px solid transparent;
-      margin-bottom: -2px;
-      transition: all 0.3s ease;
-      user-select: none;
-
-      &:active {
-        transform: scale(0.98);
-      }
-
-      &.active {
-        color: var(--color-icon-hightlight);
-        border-bottom-color: var(--color-icon-hightlight);
-      }
-    }
-  }
-
   .content-area {
     flex-direction: column;
-
-    .word-list-section,
-    .edit-section {
-      width: 100% !important;
-      margin-left: 0 !important;
-      max-width: 100%;
-    }
-
-    .edit-section {
-      margin-top: 0;
-    }
   }
-}
-
-// 超小屏幕适配
-@media (max-width: 480px) {
-  .dict-detail-card {
-    height: unset;
-    min-height: calc(100vh - 1rem);
-  }
-
-  .tab-navigation {
-    .tab-item {
-      padding: 0.6rem 0.5rem;
-      font-size: 0.9rem;
-    }
+  .word-list-section,
+  .content-area:has(.edit-section) .word-list-section {
+    width: 100%;
+    flex: 1;
   }
 }
 </style>

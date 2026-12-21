@@ -1,256 +1,247 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, useSlots, watch } from 'vue'
+import { getAppFloatingPadding } from '../floating'
+import { autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom'
+import { computed, nextTick, onBeforeUnmount, provide, ref, useSlots, watch } from 'vue'
 import type { VNode } from 'vue'
+import OptionItem from './Option.vue'
 
 interface Option {
   label: string
   value: any
   disabled?: boolean
 }
-
 const props = defineProps<{
   modelValue: any
+  id?: string
   placeholder?: string
   disabled?: boolean
   options?: Option[]
 }>()
-
 const emit = defineEmits(['update:modelValue', 'toggle'])
-
-const isOpen = ref(false)
-const isReverse = ref(false)
-const dropdownStyle = ref({}) // Teleport 用的样式
-const selectedOption = ref<Option | null>(null)
-const selectRef = ref<HTMLDivElement | null>(null)
-const dropdownRef = ref<HTMLDivElement | null>(null)
 const slots = useSlots()
+const isOpen = ref(false)
+const trigger = ref<HTMLButtonElement>()
+const dropdown = ref<HTMLDivElement>()
+const position = ref({ left: '0px', top: '0px', zIndex: 'var(--z-dropdown)' })
+let cleanup: (() => void) | undefined
 
-const displayValue = computed(() => {
-  return selectedOption.value ? selectedOption.value.label : props.placeholder || '请选择'
-})
-
-const updateDropdownPosition = async () => {
-  if (!selectRef.value || !dropdownRef.value) return
-
-  // 等待 DOM 完全渲染（尤其是下拉框高度）
-  await nextTick()
-  await new Promise(requestAnimationFrame)
-
-  const rect = selectRef.value.getBoundingClientRect()
-  const dropdownHeight = dropdownRef.value.offsetHeight
-  const spaceBelow = window.innerHeight - rect.bottom
-  const spaceAbove = rect.top
-
-  isReverse.value = spaceBelow < dropdownHeight && spaceAbove > spaceBelow
-
-  dropdownStyle.value = {
-    position: 'fixed',
-    left: rect.left + 'px',
-    width: rect.width + 'px',
-    top: !isReverse.value ? rect.bottom + 5 + 'px' : 'auto',
-    bottom: isReverse.value ? window.innerHeight - rect.top + 5 + 'px' : 'auto',
-    zIndex: 9999,
+function findSlotOption(nodes: VNode[]): Option | undefined {
+  for (const node of nodes) {
+    if (node.props && node.props.value === props.modelValue) return node.props as unknown as Option
+    if (Array.isArray(node.children)) {
+      const match = findSlotOption(node.children as VNode[])
+      if (match) return match
+    }
   }
 }
-
-const toggleDropdown = async () => {
-  if (props.disabled) return
-
-  isOpen.value = !isOpen.value
-  emit('toggle', isOpen.value)
-
-  if (isOpen.value) {
-    await nextTick()
-    await new Promise(requestAnimationFrame)
-    await updateDropdownPosition()
-  }
+function displayValue() {
+  return (
+    props.options?.find(option => option.value === props.modelValue)?.label ||
+    findSlotOption(slots.default?.() || [])?.label ||
+    props.placeholder ||
+    '请选择'
+  )
 }
-
-const selectOption = (value: any, label: string) => {
-  selectedOption.value = { value, label }
-  emit('update:modelValue', value)
+function close(restoreFocus = false) {
+  if (!isOpen.value) return
   isOpen.value = false
-  emit('toggle', isOpen.value)
+  emit('toggle', false)
+  if (restoreFocus) trigger.value?.focus({ preventScroll: true })
 }
-
-let selectValue = ref(props.modelValue)
-
-provide('selectValue', selectValue)
-provide('selectHandler', selectOption)
-
-function onClick(e: PointerEvent) {
-  if (!e) return
-  if (
-    selectRef.value &&
-    !selectRef.value.contains(e.target as Node) &&
-    dropdownRef.value &&
-    !dropdownRef.value.contains(e.target as Node)
-  ) {
-    isOpen.value = false
-    emit('toggle', isOpen.value)
+function open() {
+  if (props.disabled || isOpen.value) return
+  isOpen.value = true
+  emit('toggle', true)
+}
+function onOutside(event: Event) {
+  if (!trigger.value?.contains(event.target as Node) && !dropdown.value?.contains(event.target as Node)) close()
+}
+async function updatePosition() {
+  if (!trigger.value || !dropdown.value) return
+  const modal = trigger.value.closest('.modal-root')
+  const padding = getAppFloatingPadding(trigger.value)
+  const result = await computePosition(trigger.value, dropdown.value, {
+    strategy: 'fixed',
+    placement: 'bottom-start',
+    middleware: [
+      offset(6),
+      flip({ padding }),
+      shift({ padding, crossAxis: true }),
+      size({
+        padding,
+        apply: ({ availableHeight, availableWidth, rects, elements }) => {
+          elements.floating.style.maxHeight = `${Math.max(0, Math.min(320, availableHeight))}px`
+          elements.floating.style.minWidth = `${Math.min(rects.reference.width, availableWidth)}px`
+          elements.floating.style.maxWidth = `${Math.max(0, availableWidth)}px`
+        },
+      }),
+    ],
+  })
+  position.value = {
+    left: `${result.x}px`,
+    top: `${result.y}px`,
+    zIndex: modal ? String(Number(getComputedStyle(modal).zIndex) + 1) : 'var(--z-dropdown)',
   }
 }
-
-watch(
-  () => props.modelValue,
-  newValue => {
-    if (newValue) window.addEventListener('click', onClick)
-    else window.removeEventListener('click', onClick)
-
-    selectValue.value = newValue
-    if (slots.default) {
-      let slot = slots.default()
-      let list = []
-      if (slot.length === 1) {
-        list = Array.from(slot[0].children as Array<VNode>)
-      } else {
-        list = slot
-      }
-      const option = list.find(opt => opt.props.value === newValue)
-      if (option) {
-        selectedOption.value = option.props
-      }
-      return
-    }
-    if (props.options) {
-      const option = props.options.find(opt => opt.value === newValue)
-      if (option) {
-        selectedOption.value = option
-      }
-    }
-  },
-  { immediate: true }
-)
-
-watch(
-  () => props.options,
-  newOptions => {
-    if (newOptions && props.modelValue) {
-      const option = newOptions.find(opt => opt.value === props.modelValue)
-      if (option) {
-        selectedOption.value = option
-      }
-    }
-  },
-  { immediate: true }
-)
-
-const onScrollOrResize = () => {
-  if (isOpen.value) updateDropdownPosition()
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    event.preventDefault()
+    event.stopPropagation()
+    close(true)
+    return
+  }
+  if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+  event.preventDefault()
+  const options = Array.from(
+    dropdown.value?.querySelectorAll<HTMLElement>('[role="option"]:not([aria-disabled="true"])') || []
+  )
+  const current = options.indexOf((event.target as HTMLElement).closest('[role="option"]') as HTMLElement)
+  const index =
+    event.key === 'Home'
+      ? 0
+      : event.key === 'End'
+        ? options.length - 1
+        : event.key === 'ArrowDown'
+          ? (current + 1) % options.length
+          : (current - 1 + options.length) % options.length
+  options[index]?.focus()
 }
-
-onMounted(() => {
-  window.addEventListener('scroll', onScrollOrResize, true)
-  window.addEventListener('resize', onScrollOrResize)
+provide(
+  'selectValue',
+  computed(() => props.modelValue)
+)
+provide('selectHandler', (value: any) => {
+  emit('update:modelValue', value)
+  close(true)
 })
-
+watch(isOpen, async value => {
+  cleanup?.()
+  cleanup = undefined
+  document.removeEventListener('pointerdown', onOutside)
+  document.removeEventListener('focusin', onOutside)
+  if (!value) return
+  await nextTick()
+  if (!isOpen.value || !trigger.value || !dropdown.value) return
+  cleanup = autoUpdate(trigger.value, dropdown.value, updatePosition)
+  document.addEventListener('pointerdown', onOutside)
+  document.addEventListener('focusin', onOutside)
+  const selected = dropdown.value.querySelector<HTMLElement>('[aria-selected="true"]:not([aria-disabled="true"])')
+  ;(selected || dropdown.value.querySelector<HTMLElement>('[role="option"]:not([aria-disabled="true"])'))?.focus()
+})
+watch(
+  () => props.disabled,
+  value => {
+    if (value) close()
+  }
+)
 onBeforeUnmount(() => {
-  window.removeEventListener('scroll', onScrollOrResize, true)
-  window.removeEventListener('resize', onScrollOrResize)
+  cleanup?.()
+  document.removeEventListener('pointerdown', onOutside)
+  document.removeEventListener('focusin', onOutside)
 })
 </script>
 
 <template>
-  <div class="select" ref="selectRef">
-    <div class="select__wrapper" :class="{ disabled: disabled, active: isOpen }" @click="toggleDropdown">
-      <div class="select__label" :class="{ 'is-placeholder': !selectedOption }">
-        {{ displayValue }}
+  <div class="select">
+    <button
+      ref="trigger"
+      :id="id"
+      type="button"
+      class="select__wrapper"
+      :class="{ active: isOpen }"
+      :disabled="disabled"
+      :aria-label="$attrs['aria-label'] || placeholder || displayValue()"
+      aria-haspopup="listbox"
+      :aria-expanded="isOpen"
+      @click="isOpen ? close() : open()"
+      @keydown.down.prevent="open"
+      @keydown.up.prevent="open"
+      @keydown.esc.prevent="close(true)"
+    >
+      <span class="select__label">{{ displayValue() }}</span>
+      <IconFluentChevronDown20Regular
+        class="select__arrow"
+        :class="{ 'is-reverse': isOpen }"
+        width="16"
+        aria-hidden="true"
+      />
+    </button>
+    <Teleport to="body">
+      <div v-if="isOpen" ref="dropdown" class="select__dropdown" role="listbox" :style="position" @keydown="onKeydown">
+        <slot v-if="$slots.default"></slot>
+        <OptionItem
+          v-else
+          v-for="option in options"
+          :key="option.value"
+          :label="option.label"
+          :value="option.value"
+          :disabled="option.disabled"
+        />
       </div>
-      <IconFluentChevronLeft20Filled class="select__arrow" :class="{ 'is-reverse': isOpen }" width="16" />
-    </div>
-
-    <teleport to="body">
-      <transition :name="isReverse ? 'zoom-in-bottom' : 'zoom-in-top'" :key="isReverse ? 'bottom' : 'top'">
-        <div class="select__dropdown" v-if="isOpen" ref="dropdownRef" :style="dropdownStyle">
-          <slot></slot>
-        </div>
-      </transition>
-    </teleport>
+    </Teleport>
   </div>
 </template>
 
 <style scoped lang="scss">
 .select {
-  @apply relative w-full;
-
-  &__wrapper {
-    @apply flex items-center justify-between rounded-md cursor-pointer transition-all duration-300;
-    height: 2rem;
-    padding: 0 0.5rem;
-    border: 1px solid var(--color-input-border);
-
-    &:not(.disabled):hover {
-      border-color: #3c89e8;
-    }
-
-    &.active {
-      border-color: #1668dc !important;
-      box-shadow: 0 0 2px 1px #166ce4;
-    }
-
-    &.disabled {
-      background: var(--color-fourth);
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-  }
-
-  &__label {
-    flex: 1;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-
-    &.is-placeholder {
-      color: #999;
-    }
-  }
-
-  &__arrow {
-    color: #999;
-    transform: rotate(-90deg);
-    transition: transform 0.3s;
-
-    &.is-reverse {
-      transform: rotate(90deg);
-    }
-  }
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
-
+.select__wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: 0.5rem 0.7rem;
+  box-sizing: border-box;
+  border: 2px solid var(--color-input-border);
+  border-radius: var(--radius-control);
+  background: var(--color-input-bg);
+  color: var(--color-input-color);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.select__wrapper.active {
+  border-color: var(--focus-ring);
+}
+.select__wrapper:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.select__label {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.select__arrow {
+  flex-shrink: 0;
+  color: var(--color-sub-text);
+  transition: transform 150ms ease-out;
+}
+.select__arrow.is-reverse {
+  transform: rotate(180deg);
+}
 .select__dropdown {
-  max-height: 200px;
+  position: fixed;
+  width: max-content;
+  min-width: 12rem;
+  max-width: calc(100vw - 1.5rem);
+  box-sizing: border-box;
+  padding: 0.4rem;
   overflow-y: auto;
-  background-color: var(--color-card-bg);
-  @apply shadow-xl rounded-lg border border-gray-300 border-solid;
-}
-
-/* 往下展开的动画 */
-.zoom-in-top-enter-active,
-.zoom-in-top-leave-active {
-  transition:
-    transform 0.3s cubic-bezier(0.23, 1, 0.32, 1),
-    opacity 0.3s cubic-bezier(0.23, 1, 0.32, 1);
-  transform-origin: center top;
-}
-
-.zoom-in-top-enter-from,
-.zoom-in-top-leave-to {
-  opacity: 0;
-  transform: scaleY(0);
-}
-
-/* 往上展开的动画 */
-.zoom-in-bottom-enter-active,
-.zoom-in-bottom-leave-active {
-  transition:
-    transform 0.3s cubic-bezier(0.23, 1, 0.32, 1),
-    opacity 0.3s cubic-bezier(0.23, 1, 0.32, 1);
-  transform-origin: center bottom;
-}
-
-.zoom-in-bottom-enter-from,
-.zoom-in-bottom-leave-to {
-  opacity: 0;
-  transform: scaleY(0);
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-card-bg);
+  color: var(--color-main-text);
+  box-shadow: var(--shadow-pop);
 }
 </style>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, provide } from 'vue'
 import { useSettingStore } from '@/core/stores/setting'
-import { Tooltip, Close } from '@/base'
+import { BaseIcon } from '@/base'
 import { ShortcutKey } from '@/core/types'
 
 const settingStore = useSettingStore()
@@ -14,16 +14,17 @@ provide(
 <template>
   <Transition name="fade">
     <div class="panel anim" v-bind="$attrs" v-show="settingStore.showPanel">
-      <header class="flex justify-between items-center py-3 px-space">
-        <div class="color-main">
+      <header class="flex justify-between items-center gap-2 py-3 px-space">
+        <div class="color-main min-w-0 break-words">
           <slot name="title"></slot>
         </div>
-        <Close
-          :tooltip="`${$t('close')}(${settingStore.shortcutKeyMap[ShortcutKey.TogglePanel]})`"
+        <BaseIcon
+          :title="`${$t('close')}(${settingStore.shortcutKeyMap[ShortcutKey.TogglePanel]})`"
           @click="settingStore.showPanel = false"
-        />
+          ><IconFluentDismiss20Regular
+        /></BaseIcon>
       </header>
-      <div class="flex-1 overflow-auto">
+      <div class="flex-1 overflow-auto min-h-0 min-w-0">
         <slot></slot>
       </div>
     </div>
@@ -31,50 +32,28 @@ provide(
 </template>
 <style scoped lang="scss">
 .panel {
+  display: flex;
+  flex-direction: column;
   width: var(--panel-width);
+  max-width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--color-line);
+  border-radius: 1rem;
   background: var(--color-second);
-  @apply shadow-lg flex flex-col h-full rounded-xl;
 }
-
-@media (max-width: 768px) {
-  .panel {
-    width: 90vw;
-    max-width: 400px;
-    max-height: 90vh;
-    height: auto;
-    border-radius: 0.4rem;
-  }
-
-  .panel > div.flex-1 {
-    max-height: calc(90vh - 3.2rem);
-  }
-
-  .panel header {
-    padding: 0.5rem 0.5rem;
-
-    .color-main {
-      font-size: 0.9rem;
-    }
-  }
+.panel header {
+  flex-shrink: 0;
+  padding-inline: 0.75rem;
+  border-bottom: 1px solid var(--color-line);
 }
-
-// 超小屏幕适配
-@media (max-width: 480px) {
+@media (max-width: 1439px) {
   .panel {
-    width: 95vw;
-    max-height: 94vh;
-  }
-
-  .panel > div.flex-1 {
-    max-height: calc(94vh - 3rem);
-  }
-
-  .panel header {
-    padding: 0.3rem 0.3rem;
-
-    .color-main {
-      font-size: 0.8rem;
-    }
+    width: min(28rem, 100%) !important;
+    height: min(46rem, calc(100dvh - 2rem));
+    overscroll-behavior: contain;
   }
 }
 </style>

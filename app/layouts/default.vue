@@ -12,7 +12,6 @@ import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
 import { useInit } from '@/core/composables/useInit.ts'
 import { useI18n } from 'vue-i18n'
 import { Cloud, cloudState, hydrateCloudState } from '@/core/utils/cloud'
-import MiniProgram from '@/components/MiniProgram.vue'
 import WordCollectPopover from '@/components/word/WordCollectPopover.vue'
 
 const router = useRouter()
@@ -63,10 +62,10 @@ const isWordsRoute = $computed(() => {
 const isDictRoute = $computed(() => route.path.startsWith('/dict'))
 
 const isArticlesRoute = $computed(() => {
-  return route.path.startsWith('/articles') || route.path.startsWith('/book') || route.path.startsWith('/practice-articles')
+  return (
+    route.path.startsWith('/articles') || route.path.startsWith('/book') || route.path.startsWith('/practice-articles')
+  )
 })
-
-const isWordsSection = $computed(() => isWordsRoute || isDictRoute)
 
 const showIcon = $computed(() => {
   return ['/', '/words', '/articles', '/setting', '/help', '/doc', '/feedback', '/login'].includes(route.path)
@@ -85,18 +84,27 @@ onMounted(() => {
   window.umami?.track('sync', { check: Cloud.check() })
 })
 
+watch(() => settingStore.sideExpand, toggleExpand)
+watch(
+  () => route.fullPath,
+  () => {
+    langOpen = false
+  }
+)
+
 function onMouseEnter() {
-  !settingStore.sideExpand && toggleExpand(true)
+  if (!settingStore.sideExpand) expand = true
 }
 
 function onMouseLeave() {
-  !settingStore.sideExpand && toggleExpand(false)
+  if (!settingStore.sideExpand) expand = false
 }
 </script>
 
 <template>
-  <div class="layout anim">
-    <div class="aside space"></div>
+  <div class="layout anim" @keydown.esc="langOpen = false">
+    <a class="skip-link" href="#main-content">{{ $t('skip_to_content') }}</a>
+    <div class="aside space" aria-hidden="true"></div>
     <aside class="aside fixed" :class="!expand && 'hidden-span'" @mouseenter="onMouseEnter" @mouseleave="onMouseLeave">
       <div class="aside-top">
         <div v-if="expand" class="brand-row">
@@ -113,23 +121,32 @@ function onMouseLeave() {
         <div v-else class="brand-mark">TW</div>
 
         <nav class="nav-group">
-          <NuxtLink to="/" class="nav-row" :class="{ active: isWordsSection }">
+          <NuxtLink to="/" class="nav-row" :aria-label="$t('words')" :class="{ active: isWordsRoute }">
             <span class="nav-icon"><IconFluentTextUnderlineDouble20Regular /></span>
             <span class="nav-label">{{ $t('words') }}</span>
           </NuxtLink>
-          <NuxtLink to="/articles" class="nav-row" :class="{ active: isArticlesRoute }">
+          <NuxtLink to="/dict-list" class="nav-row" :aria-label="$t('dict_list')" :class="{ active: isDictRoute }">
+            <span class="nav-icon"><IconFluentBookNumber20Filled /></span>
+            <span class="nav-label">{{ $t('dictionary_nav') }}</span>
+          </NuxtLink>
+          <NuxtLink to="/articles" class="nav-row" :aria-label="$t('articles')" :class="{ active: isArticlesRoute }">
             <span class="nav-icon"><IconFluentBookLetter20Regular /></span>
             <span class="nav-label">{{ $t('articles') }}</span>
           </NuxtLink>
-          <NuxtLink to="/feedback" class="nav-row" :class="{ active: route.path === '/feedback' }">
+          <NuxtLink
+            to="/feedback"
+            class="nav-row"
+            :aria-label="$t('feedback')"
+            :class="{ active: route.path === '/feedback' }"
+          >
             <span class="nav-icon"><IconFluentCommentEdit20Regular /></span>
             <span class="nav-label">{{ $t('feedback') }}</span>
           </NuxtLink>
-          <NuxtLink to="/doc" class="nav-row" :class="{ active: route.path === '/doc' }">
+          <NuxtLink to="/doc" class="nav-row" :aria-label="$t('document')" :class="{ active: route.path === '/doc' }">
             <span class="nav-icon"><IconFluentDocument20Regular /></span>
             <span class="nav-label">{{ $t('document') }}</span>
           </NuxtLink>
-          <NuxtLink to="/help" class="nav-row" :class="{ active: route.path === '/help' }">
+          <NuxtLink to="/help" class="nav-row" :aria-label="$t('help')" :class="{ active: route.path === '/help' }">
             <span class="nav-icon"><IconFluentQuestionCircle20Regular /></span>
             <span class="nav-label">{{ $t('help') }}</span>
           </NuxtLink>
@@ -140,6 +157,7 @@ function onMouseLeave() {
         <NuxtLink
           :to="cloudState.user ? '/setting?index=6' : '/login'"
           class="account-card"
+          :aria-label="cloudState.user ? cloudState.user.username : $t('login_register')"
           :class="{ guest: !cloudState.user }"
         >
           <span class="avatar">{{ cloudState.user ? userInitial : '?' }}</span>
@@ -148,7 +166,12 @@ function onMouseLeave() {
             <span class="account-sub">{{ cloudState.user ? $t('account_sync') : $t('account_page_desc') }}</span>
           </span>
         </NuxtLink>
-        <NuxtLink to="/setting" class="nav-row" :class="{ active: route.path === '/setting' }">
+        <NuxtLink
+          to="/setting"
+          class="nav-row"
+          :aria-label="$t('setting')"
+          :class="{ active: route.path === '/setting' }"
+        >
           <span class="nav-icon"><IconFluentSettings20Regular /></span>
           <span class="nav-label">{{ $t('setting') }}</span>
           <span class="red-point" v-if="runtimeStore.isError"></span>
@@ -169,7 +192,13 @@ function onMouseLeave() {
           <span class="truncate">{{ cloudState.user ? cloudState.user.username : $t('login') }}</span>
         </NuxtLink>
         <div class="relative">
-          <button class="mobile-icon-btn" aria-label="Language" @click="langOpen = !langOpen">
+          <button
+            type="button"
+            class="mobile-icon-btn"
+            :aria-label="$t('language')"
+            :aria-expanded="langOpen"
+            @click="langOpen = !langOpen"
+          >
             <IconPhTranslate />
           </button>
           <div v-if="langOpen" class="fixed inset-0 z-40" @click="langOpen = false"></div>
@@ -199,7 +228,7 @@ function onMouseLeave() {
       </NuxtLink>
       <NuxtLink to="/dict-list" class="mobile-tab" :class="{ active: isDictRoute }">
         <IconFluentBookNumber20Filled />
-        <span>{{ $t('dict_list') }}</span>
+        <span>{{ $t('dictionary_nav') }}</span>
       </NuxtLink>
       <NuxtLink to="/articles" class="mobile-tab" :class="{ active: isArticlesRoute }">
         <IconFluentBookLetter20Regular />
@@ -214,8 +243,8 @@ function onMouseLeave() {
 
     <IeDialog />
 
-    <div class="main-content" :class="{ 'is-practice': isPracticeRoute }">
-      <div class="sync-toast" v-if="runtimeStore.isError" @click="router.push('/setting?index=6')">
+    <main id="main-content" tabindex="-1" class="main-content" :class="{ 'is-practice': isPracticeRoute }">
+      <NuxtLink to="/setting?index=6" class="sync-toast" v-if="runtimeStore.isError">
         <ToastComponent
           type="error"
           :duration="0"
@@ -223,12 +252,10 @@ function onMouseLeave() {
           :showClose="false"
           :message="$t('sync_failed_toast')"
         />
-      </div>
+      </NuxtLink>
       <router-view></router-view>
 
       <div class="top-actions" v-if="showIcon && !isPracticeRoute">
-        <MiniProgram v-if="settingStore.load && !settingStore.first" />
-
         <div class="relative">
           <BaseIcon :title="$t('language')" @click="langOpen = !langOpen">
             <IconPhTranslate />
@@ -254,52 +281,70 @@ function onMouseLeave() {
           <IconFluentWeatherSunny16Regular v-else />
         </BaseIcon>
       </div>
-    </div>
+    </main>
     <WordCollectPopover />
   </div>
 </template>
 
 <style scoped lang="scss">
 .layout {
-  width: 100%;
-  height: 100%;
   display: flex;
+  width: 100%;
+  min-height: 100dvh;
   background: var(--color-primary);
-  min-height: 100vh;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 1rem;
+  z-index: var(--z-toast);
+  transform: translateY(-180%);
+  padding: 0.65rem 1rem;
+  border-radius: var(--radius-control);
+  background: var(--color-card-bg);
+  color: var(--color-main-text);
+
+  &:focus-visible {
+    transform: none;
+  }
 }
 
 .aside {
-  background: var(--color-second);
-  height: 100vh;
-  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   width: var(--aside-width);
-  transition: width 0.25s ease;
+  height: 100dvh;
+  box-sizing: border-box;
+  background: var(--color-second);
+  border-right: 1px solid var(--color-line);
   z-index: 100;
-  overflow: hidden;
-  border-right: 2px solid var(--color-line);
 
   &.space {
     flex-shrink: 0;
-    border-right: none;
+    border: none;
     background: transparent;
   }
-
   &.fixed {
     position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
+    inset: 0 auto 0 0;
+    width: 15rem;
+  }
+  &.hidden-span {
+    width: 4.75rem;
   }
 }
 
 .aside-top {
-  padding: 1rem 0.75rem;
   display: flex;
   flex-direction: column;
+  flex: 1;
+  min-height: 0;
   gap: 0.5rem;
+  padding: 1rem 0.65rem;
+  overflow-y: auto;
+  overflow-x: clip;
 }
 
 .brand-row {
@@ -307,199 +352,165 @@ function onMouseLeave() {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.15rem 0.25rem 0.5rem;
   min-height: 2.75rem;
+  margin-bottom: 0.5rem;
+
+  :deep(img) {
+    max-width: 9rem;
+    height: auto;
+  }
 }
 
 .brand-mark {
+  display: grid;
+  place-items: center;
   width: 2.75rem;
   height: 2.75rem;
-  border-radius: 0.9rem;
+  flex-shrink: 0;
+  margin: 0 auto 1rem;
+  border-radius: var(--radius-control);
   background: var(--color-accent);
-  color: #163500;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  color: var(--color-accent-ink);
   font-family: var(--font-display);
-  font-weight: 800;
   font-size: 0.9rem;
-  letter-spacing: -0.03em;
-  margin: 0 auto 0.5rem;
-  border-bottom: 4px solid var(--color-accent-2);
+  font-weight: 800;
 }
 
 .pin-btn {
-  width: 2rem;
-  height: 2rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid var(--color-line);
-  border-bottom-width: 3px;
-  border-radius: 0.7rem;
-  color: var(--color-sub-text);
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
   background: var(--color-card-bg);
+  color: var(--color-sub-text);
   cursor: pointer;
-  transition: all 0.15s ease;
 
   &:hover {
     background: var(--color-third);
     color: var(--color-main-text);
   }
-
   svg {
-    width: 1rem;
-    height: 1rem;
+    width: 1.1rem;
+    height: 1.1rem;
   }
 }
 
 .nav-group {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  margin-top: 0.35rem;
+  gap: 0.3rem;
 }
 
 .nav-row {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem;
-  border-radius: 0.9rem;
+  gap: 0.7rem;
+  min-height: 3rem;
+  padding: 0.4rem 0.6rem;
+  box-sizing: border-box;
+  border-radius: var(--radius-control);
   color: var(--color-sub-text);
   text-decoration: none;
   font-family: var(--font-display);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 700;
-  transition:
-    background 0.15s ease,
-    color 0.15s ease;
-  cursor: pointer;
   white-space: nowrap;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
 
   &:hover {
     background: var(--color-third);
     color: var(--color-main-text);
   }
-
   &.active {
     background: var(--color-accent-soft);
     color: var(--color-accent-strong);
-
-    .nav-icon {
-      background: var(--color-accent);
-      color: #163500;
-    }
   }
-
   .nav-icon {
-    width: 2.1rem;
-    height: 2.1rem;
-    border-radius: 0.75rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
     flex-shrink: 0;
-    background: var(--color-third);
-    color: var(--color-sub-text);
-    transition: all 0.15s ease;
-
-    svg {
-      width: 1.15rem;
-      height: 1.15rem;
-    }
   }
-
+  .nav-icon svg {
+    width: 1.3rem;
+    height: 1.3rem;
+  }
   .nav-label {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-
   .red-point {
-    position: absolute;
-    right: 0.55rem;
+    width: 0.4rem;
+    height: 0.4rem;
+    right: 0.5rem;
     top: 0.5rem;
-    width: 0.45rem;
-    height: 0.45rem;
   }
 }
 
 .aside-bottom {
-  padding: 0.75rem;
-  border-top: 1px solid var(--color-line);
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  flex-shrink: 0;
+  gap: 0.4rem;
+  padding: 0.75rem 0.65rem;
+  border-top: 1px solid var(--color-line);
 }
 
 .account-card {
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  padding: 0.65rem;
-  border-radius: 0.95rem;
-  background: var(--color-card-bg);
-  border: 2px solid var(--color-line);
-  border-bottom-width: 4px;
+  min-height: 3.75rem;
+  padding: 0.6rem;
+  box-sizing: border-box;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
   text-decoration: none;
   color: var(--color-main-text);
-  transition:
-    border-color 0.15s ease,
-    transform 0.15s ease;
-  margin-bottom: 0.35rem;
+  background: var(--color-card-bg);
 
   &:hover {
-    border-color: var(--color-accent);
+    border-color: var(--color-accent-strong);
   }
-
   &.guest {
     background: var(--color-accent-soft);
-    border-color: transparent;
-    border-bottom-color: var(--color-accent);
-
-    .avatar {
-      background: var(--color-accent);
-      color: #163500;
-    }
-
-    .account-name {
-      color: var(--color-accent-strong);
-    }
   }
-
   .avatar {
-    width: 2.2rem;
-    height: 2.2rem;
-    border-radius: 999px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--color-accent);
-    color: #163500;
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-size: 0.85rem;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
     flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+    font-weight: 800;
   }
-
   .account-text {
     display: flex;
     flex-direction: column;
     min-width: 0;
+    gap: 0.15rem;
   }
-
   .account-name {
     font-size: 0.85rem;
-    font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-weight: 700;
   }
-
   .account-sub {
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     color: var(--color-sub-text);
+  }
+  .account-name,
+  .account-sub {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -509,95 +520,92 @@ function onMouseLeave() {
 .aside.hidden-span {
   .nav-label,
   .account-text {
-    opacity: 0;
-    pointer-events: none;
+    display: none;
   }
-
   .nav-row {
     justify-content: center;
+    padding-inline: 0;
   }
-
   .account-card {
     justify-content: center;
-    padding: 0.5rem;
+    padding-inline: 0;
   }
 }
 
 .main-content {
+  position: relative;
   flex: 1;
   min-width: 0;
-  position: relative;
-  z-index: 1;
-  overflow-x: clip;
-  padding-top: 4rem;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding-top: var(--app-header-height);
+  padding-bottom: 1rem;
 
   &.is-practice {
-    padding-top: 0;
-    padding-bottom: 0;
+    padding: 0;
   }
 }
 
 .top-actions {
   position: fixed;
-  top: 0.85rem;
-  right: 1.1rem;
+  top: 0.65rem;
+  right: var(--page-gutter);
   z-index: 80;
   display: flex;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.3rem;
-  border-radius: 1rem;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.9rem;
   background: var(--color-card-bg);
-  border: 2px solid var(--color-line);
-  border-bottom-width: 4px;
 }
 
-.lang-menu {
+.lang-menu,
+.mobile-lang-menu {
   position: absolute;
   right: 0;
-  top: calc(100% + 0.55rem);
+  top: calc(100% + 0.5rem);
   z-index: 90;
-  width: 10rem;
-  max-height: 60vh;
-  overflow: auto;
-  padding: 0.35rem;
-  border-radius: 1rem;
-  background: var(--color-card-bg);
-  border: 2px solid var(--color-line);
-  border-bottom-width: 4px;
-  box-shadow: var(--shadow-pop);
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
+  width: 11rem;
+  max-height: min(60dvh, 26rem);
+  padding: 0.4rem;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-line);
+  border-radius: 0.9rem;
+  background: var(--color-card-bg);
+  box-shadow: var(--shadow-pop);
 
   button {
-    text-align: left;
-    padding: 0.5rem 0.65rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.7rem;
     border: none;
-    border-radius: 0.65rem;
+    border-radius: 0.6rem;
     background: transparent;
     color: var(--color-main-text);
-    font-size: 0.85rem;
-    font-weight: 600;
+    text-align: left;
+    font-size: 0.9rem;
     cursor: pointer;
-
-    &:hover,
-    &.active {
-      background: var(--color-accent-soft);
-      color: var(--color-accent-strong);
-    }
+    white-space: nowrap;
+  }
+  button:hover,
+  button.active {
+    background: var(--color-accent-soft);
+    color: var(--color-accent-strong);
   }
 }
 
 .sync-toast {
-  position: fixed;
-  top: 1rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 2000;
-  width: max-content;
-  max-width: calc(100vw - 2rem);
-  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  width: fit-content;
+  max-width: calc(100% - 2 * var(--page-gutter));
+  margin: 0 auto 1rem;
+  text-decoration: none;
 }
 
 .mobile-header,
@@ -605,223 +613,162 @@ function onMouseLeave() {
   display: none;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 64rem) {
   .layout {
     display: block;
   }
-
-  .aside,
-  .aside.space {
+  .aside {
     display: none;
   }
 
   .mobile-header {
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 1000;
+    inset: 0 0 auto;
+    z-index: var(--z-sticky);
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    height: calc(3.9rem + env(safe-area-inset-top));
-    padding: env(safe-area-inset-top) 0.9rem 0;
+    height: var(--app-header-height);
+    padding: env(safe-area-inset-top, 0px) max(0.75rem, env(safe-area-inset-right, 0px)) 0
+      max(0.75rem, env(safe-area-inset-left, 0px));
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--color-line);
     background: var(--color-second);
-    border-bottom: 2px solid var(--color-line);
+  }
+
+  .mobile-logo {
+    width: clamp(5.5rem, 25vw, 8.75rem);
+    min-width: 0;
+    flex-shrink: 1;
 
     :deep(img) {
-      height: 1.7rem;
-      width: auto;
+      width: 100%;
+      height: auto;
+      max-width: 100%;
     }
   }
 
   .mobile-header-actions {
     display: flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.3rem;
     min-width: 0;
   }
-
   .mobile-account {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    height: 2.55rem;
-    padding: 0 0.8rem;
-    border-radius: 999px;
-    text-decoration: none;
-    font-family: var(--font-display);
-    font-size: 0.82rem;
-    font-weight: 800;
-    color: var(--color-main-text);
+    gap: 0.3rem;
+    min-width: 0;
+    max-width: 8rem;
+    min-height: 2.75rem;
+    padding: 0 0.55rem;
+    box-sizing: border-box;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
     background: var(--color-third);
-    border: 2px solid var(--color-line);
-    border-bottom-width: 4px;
-    max-width: 8.5rem;
-
-    svg {
-      width: 1rem;
-      height: 1rem;
-      flex-shrink: 0;
-    }
-
-    &.guest {
-      color: #163500;
-      background: var(--color-accent);
-      border-color: transparent;
-      border-bottom-color: var(--color-accent-2);
-    }
-
-    span {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
+    color: var(--color-main-text);
+    font-size: 0.85rem;
+    font-weight: 700;
   }
-
+  .mobile-account.guest {
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+    border-color: var(--color-accent-2);
+  }
+  .mobile-account svg {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+  }
+  .mobile-account span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .mobile-icon-btn {
-    width: 2.55rem;
-    height: 2.55rem;
-    border-radius: 0.85rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    flex-shrink: 0;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
     background: var(--color-card-bg);
-    border: 2px solid var(--color-line);
-    border-bottom-width: 4px;
     color: var(--color-main-text);
     cursor: pointer;
-
-    svg {
-      width: 1.15rem;
-      height: 1.15rem;
-    }
-
-    &:active {
-      transform: translateY(2px);
-      border-bottom-width: 2px;
-    }
   }
-
-  .mobile-lang-menu {
-    position: absolute;
-    right: 0;
-    top: calc(100% + 0.5rem);
-    z-index: 60;
-    width: 11rem;
-    max-height: 60vh;
-    overflow: auto;
-    padding: 0.4rem;
-    border-radius: 1rem;
-    background: var(--color-card-bg);
-    border: 2px solid var(--color-line);
-    border-bottom-width: 4px;
-    box-shadow: var(--shadow-pop);
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-
-    button {
-      text-align: left;
-      padding: 0.55rem 0.65rem;
-      border: none;
-      border-radius: 0.65rem;
-      background: transparent;
-      color: var(--color-main-text);
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-
-      &:hover,
-      &.active {
-        background: var(--color-accent-soft);
-        color: var(--color-accent-strong);
-      }
-    }
+  .mobile-icon-btn svg {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+  .mobile-icon-btn:active {
+    background: var(--color-third);
   }
 
   .mobile-bottom-nav {
-    display: flex;
-    gap: 0.25rem;
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 1000;
-    padding: 0.4rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
+    inset: auto 0 0;
+    z-index: var(--z-sticky);
+    display: flex;
+    align-items: stretch;
+    gap: 0.25rem;
+    height: var(--app-nav-height);
+    padding: 0.4rem max(0.5rem, env(safe-area-inset-right, 0px)) calc(0.4rem + env(safe-area-inset-bottom, 0px))
+      max(0.5rem, env(safe-area-inset-left, 0px));
+    box-sizing: border-box;
+    border-top: 1px solid var(--color-line);
     background: var(--color-second);
-    border-top: 2px solid var(--color-line);
   }
 
   .mobile-tab {
-    flex: 1;
-    min-width: 0;
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    flex: 1;
+    min-width: 0;
     gap: 0.2rem;
-    padding: 0.35rem 0.25rem;
-    border-radius: 1rem;
-    text-decoration: none;
+    padding: 0.25rem 0;
+    border-radius: var(--radius-control);
     color: var(--color-sub-text);
-    font-family: var(--font-display);
-    font-size: 0.7rem;
-    font-weight: 800;
-    position: relative;
-    min-height: 3.4rem;
-    transition:
-      color 0.15s ease,
-      background 0.15s ease;
-
-    svg {
-      width: 1.35rem;
-      height: 1.35rem;
-    }
-
-    &.active {
-      color: var(--color-accent-strong);
-      background: var(--color-accent-soft);
-    }
-
-    &:active {
-      transform: scale(0.97);
-    }
-
-    .red-point {
-      position: absolute;
-      top: 0.3rem;
-      right: calc(50% - 1rem);
-      width: 0.4rem;
-      height: 0.4rem;
-    }
+    text-decoration: none;
+    font-size: clamp(0.65rem, 2.7vw, 0.75rem);
+    font-weight: 700;
+  }
+  .mobile-tab svg {
+    width: 1.3rem;
+    height: 1.3rem;
+  }
+  .mobile-tab span {
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mobile-tab.active {
+    color: var(--color-accent-strong);
+    background: var(--color-accent-soft);
+  }
+  .mobile-tab .red-point {
+    width: 0.4rem;
+    height: 0.4rem;
+    top: 0.2rem;
+    right: calc(50% - 1rem);
   }
 
   .main-content {
-    padding-top: calc(4.6rem + env(safe-area-inset-top));
-    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
-    min-height: 100vh;
+    padding-top: calc(var(--app-header-height) + 0.85rem);
+    padding-bottom: calc(var(--app-nav-height) + 1rem);
   }
-
   .main-content.is-practice {
-    padding-top: 0;
-    padding-bottom: 0;
+    padding: 0;
   }
-
   .top-actions {
     display: none;
-  }
-
-  .sync-toast {
-    top: calc(4.5rem + env(safe-area-inset-top));
-  }
-}
-
-@media (min-width: 769px) {
-  .mobile-header,
-  .mobile-bottom-nav {
-    display: none !important;
   }
 }
 </style>

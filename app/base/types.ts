@@ -5,4 +5,5 @@ export type ButtonProps = {
   loading?: boolean
   size?: 'small' | 'normal' | 'large'
   type?: 'primary' | 'info' | 'orange' | 'text'
+  nativeType?: 'button' | 'submit' | 'reset'
 }

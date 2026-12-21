@@ -19,7 +19,7 @@ useSeoMeta({
 <template>
   <BasePage>
     <div class="center">
-      <div class="card-white content-card center-col pb-20">
+      <div class="card-white content-card center-col py-8">
         <About />
       </div>
     </div>

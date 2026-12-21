@@ -36,25 +36,37 @@ defineExpose({ openSoundTab })
 <template>
   <Dialog v-model="show" :title="$t('settings')" padding>
     <div class="setting text-lg w-200 h-[60vh] text-md flex flex-col">
-      <div class="flex flex-1 overflow-hidden">
+      <div class="dialog-settings-layout">
         <div class="left">
           <div class="tabs">
-            <div class="tab" :class="tabIndex === 1 && 'active'" @click="tabIndex = 1" v-if="type === 'word'">
+            <button
+              type="button"
+              class="tab"
+              :class="tabIndex === 1 && 'active'"
+              @click="tabIndex = 1"
+              v-if="type === 'word'"
+            >
               <IconFluentTextUnderlineDouble20Regular width="20" />
               <span>{{ $t('word_settings') }}</span>
-            </div>
-            <div class="tab" :class="tabIndex === 2 && 'active'" @click="tabIndex = 2" v-if="type === 'article'">
+            </button>
+            <button
+              type="button"
+              class="tab"
+              :class="tabIndex === 2 && 'active'"
+              @click="tabIndex = 2"
+              v-if="type === 'article'"
+            >
               <IconFluentBookLetter20Regular width="20" />
               <span>{{ $t('article_settings') }}</span>
-            </div>
-            <div class="tab" :class="tabIndex === 0 && 'active'" @click="tabIndex = 0">
+            </button>
+            <button type="button" class="tab" :class="tabIndex === 0 && 'active'" @click="tabIndex = 0">
               <IconFluentSettings20Regular width="20" />
               <span>{{ $t('general_settings') }}</span>
-            </div>
-            <div class="tab" :class="tabIndex === 3 && 'active'" @click="tabIndex = 3">
+            </button>
+            <button type="button" class="tab" :class="tabIndex === 3 && 'active'" @click="tabIndex = 3">
               <IconClarityVolumeUpLine width="20" />
-              <span>音效设置</span>
-            </div>
+              <span>{{ $t('sound_settings') }}</span>
+            </button>
           </div>
         </div>
         <div class="content">
@@ -81,51 +93,83 @@ defineExpose({ openSoundTab })
 
 <style scoped lang="scss">
 .setting {
-  .left {
-    display: flex;
+  width: min(52rem, 100%);
+  height: 65dvh;
+  min-height: 0;
+}
+.dialog-settings-layout {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.left {
+  flex: 0 0 11rem;
+  min-width: 0;
+  padding-right: 0.75rem;
+  border-right: 1px solid var(--color-line);
+}
+.tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.5rem;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-sub-text);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+.tab svg {
+  flex-shrink: 0;
+}
+.tab.active,
+.tab:hover {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+}
+.content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-inline: 1rem;
+}
+@media (max-width: 40rem) {
+  .dialog-settings-layout {
     flex-direction: column;
-    justify-content: space-between;
-    align-items: center;
-    border-right: 2px solid var(--color-line);
-
-    .tabs {
-      padding: 1rem;
-      padding-left: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 0.6rem;
-      //color: #0C8CE9;
-
-      .tab {
-        @apply cursor-pointer flex items-center relative;
-        padding: 0.6rem 0.9rem;
-        border-radius: 0.5rem;
-        width: 8rem;
-        gap: 0.6rem;
-        transition: all 0.5s;
-
-        &:hover {
-          background: var(--btn-primary);
-          color: white;
-        }
-
-        &.active {
-          background: var(--btn-primary);
-          color: white;
-        }
-      }
-    }
   }
-
+  .left {
+    flex-basis: auto;
+    border-right: none;
+    padding: 0 0 0.65rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .tabs {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+  .tab {
+    width: auto;
+    flex: 1 1 7rem;
+    white-space: nowrap;
+    justify-content: center;
+  }
   .content {
-    flex: 1;
-    height: 100%;
-    overflow: auto;
-    padding: 0 1.6rem;
-
-    .line {
-      border-bottom: 1px solid #c4c3c3;
-    }
+    padding-inline: 0;
   }
 }
 </style>

@@ -2,54 +2,65 @@
   <div class="input-number inline-center select-none anim" :class="{ 'is-disabled': disabled }">
     <!-- 减号 -->
     <button
-        class="btn minus-btn inline-center cursor-pointer anim border-none outline-none w-8 h-8"
-        type="button"
-        :disabled="disabled || isMin"
-        @mousedown.prevent="onHold(-1)"
-        @mouseup="onRelease"
-        @mouseleave="onRelease"
-        aria-label="decrease"
-    >-
+      class="btn minus-btn inline-center cursor-pointer anim border-none outline-none w-8 h-8"
+      type="button"
+      :disabled="disabled || isMin"
+      @pointerdown.prevent="onHold(-1)"
+      @pointerup="onRelease"
+      @pointercancel="onRelease"
+      @pointerleave="onRelease"
+      @keydown.enter.prevent="change(-1)"
+      @keydown.space.prevent="change(-1)"
+      aria-label="decrease"
+    >
+      -
     </button>
 
     <!-- 输入框 -->
     <input
-        ref="inputRef"
-        class="flex-1 h-8 px-2 text-center border-none outline-none bg-transparent input-inner w-14"
-        :value="displayValue"
-        :disabled="disabled"
-        inputmode="decimal"
-        @input="e => displayValue = e.target.value"
-        @keydown.up.prevent="change(1)"
-        @keydown.down.prevent="change(-1)"
-        @blur="onBlur"
+      ref="inputRef"
+      :id="id"
+      class="flex-1 h-8 px-2 text-center border-none outline-none bg-transparent input-inner w-14"
+      :value="displayValue"
+      :disabled="disabled"
+      inputmode="decimal"
+      :aria-label="$attrs['aria-label'] || 'Number'"
+      @input="e => (displayValue = e.target.value)"
+      @keydown.up.prevent="change(1)"
+      @keydown.down.prevent="change(-1)"
+      @blur="onBlur"
     />
 
     <!-- 加号 -->
     <button
-        class="btn plus-btn inline-center cursor-pointer anim border-none outline-none w-8 h-8"
-        type="button"
-        :disabled="disabled || isMax"
-        @mousedown.prevent="onHold(1)"
-        @mouseup="onRelease"
-        @mouseleave="onRelease"
-        aria-label="increase"
-    >+
+      class="btn plus-btn inline-center cursor-pointer anim border-none outline-none w-8 h-8"
+      type="button"
+      :disabled="disabled || isMax"
+      @pointerdown.prevent="onHold(1)"
+      @pointerup="onRelease"
+      @pointercancel="onRelease"
+      @pointerleave="onRelease"
+      @keydown.enter.prevent="change(1)"
+      @keydown.space.prevent="change(1)"
+      aria-label="increase"
+    >
+      +
     </button>
   </div>
 </template>
 
 <script setup lang="ts">
-import {ref, computed, onBeforeUnmount, watch} from 'vue'
+import { ref, computed, onBeforeUnmount, watch } from 'vue'
 
 const props = defineProps({
-  modelValue: {type: [Number, String], default: null},
-  min: {type: Number, default: -Infinity},
-  max: {type: Number, default: Infinity},
-  step: {type: Number, default: 1},
-  precision: {type: Number},
-  disabled: {type: Boolean, default: false},
-  stepStrictly: {type: Boolean, default: false},
+  id: String,
+  modelValue: { type: [Number, String], default: null },
+  min: { type: Number, default: -Infinity },
+  max: { type: Number, default: Infinity },
+  step: { type: Number, default: 1 },
+  precision: { type: Number },
+  disabled: { type: Boolean, default: false },
+  stepStrictly: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:modelValue', 'input', 'change'])
@@ -59,16 +70,19 @@ const inner = ref<number | null>(normalizeToNumber(props.modelValue))
 let holdTimer: number | null = null
 let holdInterval: number | null = null
 
-watch(() => props.modelValue, (value: number) => {
-  inner.value = value
-})
+watch(
+  () => props.modelValue,
+  (value: number) => {
+    inner.value = value
+  }
+)
 const displayValue = computed({
-  get: () => inner.value === null ? '' : format(inner.value),
+  get: () => (inner.value === null ? '' : format(inner.value)),
   set: v => {
     const n = parseInput(v)
     if (n === 'editing') return
     setValue(n)
-  }
+  },
 })
 
 const isMin = computed(() => inner.value !== null && inner.value <= props.min)
@@ -132,11 +146,11 @@ function onHold(dir: 1 | -1) {
 
 function onRelease() {
   if (holdTimer) {
-    clearTimeout(holdTimer);
+    clearTimeout(holdTimer)
     holdTimer = null
   }
   if (holdInterval) {
-    clearInterval(holdInterval);
+    clearInterval(holdInterval)
     holdInterval = null
   }
 }
@@ -153,7 +167,15 @@ onBeforeUnmount(onRelease)
 .input-number {
   border: 1px solid var(--color-input-border);
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
+  max-width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
+
+  &:focus-within {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
   background: var(--color-input-bg);
 
   &:hover {
@@ -161,19 +183,31 @@ onBeforeUnmount(onRelease)
   }
 
   &.is-disabled {
-    opacity: .3;
+    opacity: 0.3;
 
-    .btn, .input-inner {
+    .btn,
+    .input-inner {
       cursor: not-allowed;
     }
   }
 
   .input-inner {
+    min-width: 0;
+    height: var(--control-height);
+    font-size: 1rem;
     color: var(--color-input-color);
   }
 
   .btn {
+    min-width: 44px;
+    min-height: 44px;
+    flex-shrink: 0;
     background: var(--color-second);
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: -3px;
+    }
     color: var(--color-input-color);
 
     &.minus-btn {
@@ -190,7 +224,7 @@ onBeforeUnmount(onRelease)
     }
 
     &:disabled {
-      opacity: .5;
+      opacity: 0.5;
       cursor: not-allowed;
     }
   }

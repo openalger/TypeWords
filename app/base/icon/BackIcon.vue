@@ -3,6 +3,7 @@ import BaseIcon from '../BaseIcon.vue'
 import { useAttrs } from 'vue'
 import { useRouter } from 'vue-router'
 
+defineOptions({ inheritAttrs: false })
 const attrs = useAttrs()
 const router = useRouter()
 
@@ -14,7 +15,7 @@ function onClick() {
 </script>
 
 <template>
-  <BaseIcon :title="$t('back')" @click="onClick">
+  <BaseIcon v-bind="attrs" :title="$t('back')" @click="onClick">
     <IconFluentChevronLeft28Filled />
   </BaseIcon>
 </template>

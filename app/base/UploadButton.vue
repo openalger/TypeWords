@@ -28,12 +28,13 @@ const onChange = e => {
 }
 </script>
 <template>
-  <div class="base-button inline-block relative">
-    <BaseButton v-bind="buttonBind" size="large"><slot></slot></BaseButton>
+  <div class="upload-button" :class="attrs.class" :style="attrs.style">
+    <BaseButton v-bind="buttonBind" size="large" tabindex="-1" aria-hidden="true"><slot></slot></BaseButton>
     <input
-      v-if="!buttonBind.disabled"
       type="file"
-      class="absolute left-0 top-0 w-full h-full opacity-0"
+      class="file-input"
+      :disabled="buttonBind.disabled || buttonBind.loading"
+      :aria-label="attrs['aria-label'] || 'Choose file'"
       :accept="accept"
       @change="onChange"
     />
@@ -41,7 +42,26 @@ const onChange = e => {
 </template>
 
 <style scoped>
-.base-button + .base-button {
-  margin-left: 1rem;
+.upload-button {
+  display: inline-flex;
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+}
+.upload-button:focus-within {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+  border-radius: var(--radius-control);
+}
+.file-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.file-input:disabled {
+  cursor: not-allowed;
 }
 </style>

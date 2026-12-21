@@ -15,12 +15,15 @@ import {
 } from '@/core/composables/practice-words/usePracticeDisplayPolicy.ts'
 import { computed, type Ref } from 'vue'
 import { getPracticeFlowDisplayState } from '@/core/composables/practice-words/practice-flow-display.ts'
+import { focusPracticeKeyboard } from '@/core/hooks/event'
+import { useMediaQuery } from '@vueuse/core'
 
 const statStore = usePracticeStore()
 const settingStore = useSettingStore()
 const { t: $t } = useI18n()
 const displayActions = useInjectedDisplayActions()
 const effective = useInjectedDisplayPolicy()
+const isTouch = useMediaQuery('(pointer: coarse)', { ssrWidth: 1024 })
 
 const emit = defineEmits<{
   skipStep: []
@@ -60,21 +63,25 @@ const showSkipStep = computed(() => flowDisplay.value.showSkipStep)
 
 <template>
   <div class="footer">
-    <Tooltip
-      :title="`${settingStore.showToolbar ? $t('collapse') : $t('expand')}(${settingStore.shortcutKeyMap[ShortcutKey.ToggleToolbar]})`"
-    >
-      <IconFluentChevronLeft20Filled
+    <div class="footer-controls">
+      <BaseIcon v-if="isTouch" :title="$t('open_keyboard')" @click="focusPracticeKeyboard">
+        <IconFluentKeyboard20Regular />
+      </BaseIcon>
+      <button
+        type="button"
+        class="footer-collapse"
+        :aria-label="settingStore.showToolbar ? $t('collapse') : $t('expand')"
+        :aria-expanded="settingStore.showToolbar"
         @click="settingStore.showToolbar = !settingStore.showToolbar"
-        class="arrow"
-        :class="!settingStore.showToolbar && 'down'"
-        color="#999"
-      />
-    </Tooltip>
+      >
+        <IconFluentChevronDown20Regular :class="{ 'rotate-180': !settingStore.showToolbar }" aria-hidden="true" />
+      </button>
+    </div>
 
-    <div class="bottom">
+    <div class="bottom" v-if="settingStore.showToolbar">
       <StageProgress :stages="stages" />
 
-      <div class="flex justify-between items-center">
+      <div class="toolbar-row">
         <div class="stat">
           <div class="row">
             <Tooltip title="进度 / 错误数 / 单词数">
@@ -89,12 +96,17 @@ const showSkipStep = computed(() => flowDisplay.value.showSkipStep)
           </div>
           <div class="row">
             <Tooltip title="点击可暂停或恢复学习计时">
-              <div class="num cursor-pointer" @click="onTimerRowClick">
+              <button
+                type="button"
+                class="num timer-button"
+                :aria-label="statStore.timerPaused ? $t('play') : $t('pause')"
+                @click="onTimerRowClick"
+              >
                 <template v-if="statStore.timerPaused">
                   <IconFluentPause20Regular width="18" height="18" class="inline-block align-middle" />
                 </template>
-                <template v-else> {{ Math.floor(statStore.spend / 1000 / 60) }}{{ $t('minutes') }} </template>
-              </div>
+                <template v-else> {{ Math.floor(statStore.spend / 1000 / 60) }} {{ $t('minutes') }} </template>
+              </button>
             </Tooltip>
             <div class="line"></div>
             <div class="name">{{ $t('time') }}</div>
@@ -107,7 +119,10 @@ const showSkipStep = computed(() => flowDisplay.value.showSkipStep)
             <div class="name">{{ $t('total_words') }}</div>
           </div>
         </div>
-        <div class="flex gap-2 justify-center items-center" id="toolbar-icons">
+        <div id="toolbar-icons">
+          <NuxtLink to="/" class="practice-exit" :aria-label="$t('back_to_home')"
+            ><IconFluentHome20Regular aria-hidden="true"
+          /></NuxtLink>
           <SettingDialog type="word" />
 
           <VolumeSettingMiniDialog />
@@ -145,7 +160,7 @@ const showSkipStep = computed(() => flowDisplay.value.showSkipStep)
         </div>
       </div>
     </div>
-    <div class="progress-wrap flex gap-3 items-center color-gray" v-if="!settingStore.showToolbar">
+    <div class="progress-wrap" v-if="!settingStore.showToolbar">
       <span class="shrink-0">{{ status }}</span>
       <StageProgress :stages="stages" />
       <Tooltip title="进度 / 错误数 / 单词数">
@@ -161,181 +176,163 @@ const showSkipStep = computed(() => flowDisplay.value.showSkipStep)
 
 <style scoped lang="scss">
 .footer {
-  flex-shrink: 0;
-  width: var(--toolbar-width);
   position: relative;
-  z-index: 20; // 提高z-index确保在最上方
-
-  &.hide {
-    margin-bottom: -6rem;
-    margin-top: 3rem;
-
-    .progress-wrap {
-      bottom: calc(100% + 1.8rem);
-    }
-  }
-
-  .bottom {
-    @apply relative w-full box-border rounded-2xl bg-second z-10 mb-3;
-    padding: 0.25rem var(--space) calc(0.45rem + env(safe-area-inset-bottom, 0px)) var(--space);
-    border: 1px solid var(--color-line);
-    box-shadow: var(--shadow-card);
-
-    .stat {
-      @apply flex justify-around gap-[var(--stat-gap)] mt-1;
-
-      .row {
-        @apply flex flex-col items-center gap-1 text-gray;
-
-        .line {
-          height: 1px;
-          width: 100%;
-          background: var(--color-sub-gray);
-        }
-      }
-    }
-  }
-
-  .progress-wrap {
-    width: var(--toolbar-width);
-    transition: bottom 0.3s ease;
-    padding: 0 0.6rem;
-    box-sizing: border-box;
-    position: fixed;
-    bottom: 1rem;
-    z-index: 1; // 确保进度条也在最上方
-  }
-
-  .arrow {
-    position: absolute;
-    top: -40%;
-    left: 50%;
-    cursor: pointer;
-    transition:
-      top 0.5s ease,
-      transform 0.5s ease;
-    transform: rotate(-90deg);
-    padding: 0.5rem;
-    font-size: 1.2rem;
-
-    &.down {
-      top: -90%;
-      transform: rotate(90deg);
-    }
-  }
+  flex-shrink: 0;
+  width: min(var(--toolbar-width), 60rem);
+  max-width: 100%;
 }
-
-@media (max-width: 768px) {
+.footer-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+}
+.footer-collapse {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-bottom: none;
+  border-radius: 0.75rem 0.75rem 0 0;
+  background: var(--color-card-bg);
+  color: var(--color-sub-text);
+  cursor: pointer;
+}
+.footer-collapse svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.bottom {
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--color-line);
+  border-radius: 1rem 1rem 0 0;
+  background: var(--color-second);
+}
+.toolbar-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+  flex: 1;
+}
+.stat .row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 0.2rem;
+  color: var(--color-sub-text);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.stat .line {
+  width: 100%;
+  height: 1px;
+  border: none;
+  background: var(--color-line);
+}
+.stat .name {
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.timer-button {
+  border: none;
+  padding: 0;
+  background: transparent;
+  color: var(--color-main-text);
+  font: inherit;
+  cursor: pointer;
+}
+#toolbar-icons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.3rem;
+}
+.practice-exit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  border-radius: var(--radius-control);
+  color: var(--color-main-text);
+}
+.practice-exit:hover {
+  background: var(--color-third);
+}
+.practice-exit svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.progress-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--color-line);
+  border-radius: 1rem 1rem 0 0;
+  background: var(--color-card-bg);
+  color: var(--color-sub-text);
+  font-size: 0.8rem;
+}
+@media (max-width: 64rem) {
   .footer {
     width: 100%;
-
-    .bottom {
-      padding: 0.3rem 0.5rem 0.5rem 0.5rem;
-      border-radius: 0.4rem;
-
-      .stat {
-        margin-top: 0.3rem;
-        gap: 0.2rem;
-        flex-direction: row;
-        overflow-x: auto;
-
-        .row {
-          min-width: 3.5rem;
-          gap: 0.2rem;
-
-          .num {
-            font-size: 0.8rem;
-            font-weight: bold;
-          }
-
-          .name {
-            font-size: 0.7rem;
-          }
-        }
-      }
-
-      // 移动端按钮组调整 - 改为网格布局
-      .flex.gap-2 {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 0.4rem;
-        justify-content: center;
-
-        .icon-wrapper {
-          width: 100%;
-          min-height: 44px;
-          min-width: 44px;
-          padding: 0.35rem;
-          background: var(--color-third);
-          border-radius: 0.65rem;
-        }
-      }
-    }
-
-    .progress-wrap {
-      width: 100%;
-      padding: 0 0.5rem;
-      bottom: 0.5rem;
-    }
-
-    .arrow {
-      font-size: 1rem;
-      padding: 0.3rem;
-    }
   }
 }
-
-// 超小屏幕适配
-@media (max-width: 480px) {
-  .footer {
-    .bottom {
-      padding: 0.2rem 0.3rem 0.3rem 0.3rem;
-
-      .stat {
-        margin-top: 0.2rem;
-        gap: 0.1rem;
-
-        .row {
-          min-width: 3rem;
-          gap: 0.1rem;
-
-          .num {
-            font-size: 0.7rem;
-          }
-
-          .name {
-            font-size: 0.6rem;
-          }
-
-          // 隐藏部分统计信息，只保留关键数据
-          &:nth-child(n + 3) {
-            display: none;
-          }
-        }
-      }
-
-      .flex.gap-2 {
-        gap: 0.25rem;
-
-        .icon-wrapper {
-          min-height: 42px;
-          min-width: 42px;
-          padding: 0.25rem;
-        }
-      }
-    }
-
-    .progress-wrap {
-      padding: 0 0.3rem;
-      bottom: 0.3rem;
-    }
+@media (max-width: 40rem) {
+  .bottom {
+    padding: 0.5rem 0.6rem;
   }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .footer .progress-wrap,
-  .footer .arrow {
-    transition-duration: 0.01ms;
+  .toolbar-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+  .stat {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .stat .row {
+    align-items: center;
+    text-align: center;
+  }
+  #toolbar-icons {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.3rem;
+  }
+  #toolbar-icons > :deep(*) {
+    width: 100%;
+    min-width: 0;
+  }
+  #toolbar-icons :deep(.icon-wrapper) {
+    width: 100%;
+    min-height: 44px;
+    border-radius: 0.65rem;
+    background: var(--color-third);
+  }
+  .practice-exit {
+    width: 100%;
+    background: var(--color-third);
+  }
+  .footer-collapse {
+    height: 44px;
   }
 }
 </style>
